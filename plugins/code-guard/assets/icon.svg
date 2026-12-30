@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 0 128 128" width="512" height="512" role="img" aria-labelledby="title">
+  <title id="title">Code Guard — a Git branch inside a shield</title>
+  <defs>
+    <linearGradient id="rim" x2=".8" y2="1">
+      <stop stop-color="#85acff"/><stop offset=".52" stop-color="#7864ff"/><stop offset="1" stop-color="#4933bd"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#rim)" d="M60 2 114 21v36q0 44-54 69Q6 101 6 57V21Z"/>
+  <path fill="#101634" d="M60 13 104 28v29q0 36-44 57Q16 93 16 57V28Z"/>
+  <path fill="#1c2452" d="M60 13 16 28v29q0 36 44 57Z"/>
+  <g fill="none" stroke="#63f3cf" stroke-width="8" stroke-linecap="round">
+    <path d="M45 50v28m0-1c0-20 32-6 32-30"/>
+    <circle cx="77" cy="40" r="7"/><circle cx="45" cy="85" r="7"/>
+  </g>
+  <circle cx="45" cy="43" r="10" fill="#a695ff"/>
+</svg>

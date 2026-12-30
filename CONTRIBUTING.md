@@ -32,3 +32,11 @@ For Codex integration, run `bash verify.sh` with the Codex CLI on PATH. The scri
 - Describe the original behavior, your change, evidence and untested platforms in the pull request. Keep unrelated formatting and generated artifacts out of the diff.
 
 The [release checklist](RELEASING.md) covers package and platform validation. This repository uses the [MIT license](LICENSE).
+
+### Updating the parser lock
+
+When changing `plugins/code-guard/requirements.txt`, regenerate the cross-platform runtime lock used by CI from the repository root. Review package and hash changes before committing both files.
+
+```sh
+uv pip compile --no-header --no-annotate --generate-hashes --universal --default-index https://pypi.org/simple plugins/code-guard/requirements.txt -o requirements.lock
+```

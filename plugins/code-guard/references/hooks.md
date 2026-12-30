@@ -4,14 +4,14 @@
 
 ## 从 v0.4.0 升级
 
-保留原市场标识 `local-code-guard` 和原来的源目录。更新该目录的源码后，先核对 `codex plugin list --json` 中的市场来源与预期一致，再刷新安装副本。
+保留原市场标识 `local-code-guard` 和原来的源目录。更新该目录的源码后，先核对 `codex plugin list` 中的市场来源与预期一致，再刷新安装副本。
 
 ```sh
 codex plugin add code-guard@local-code-guard
-codex plugin list --json
+codex plugin list
 ```
 
-确认只有一份启用的 `code-guard@local-code-guard`，版本与当前源码清单一致。在新会话中调用 `$code-guard:doctor`，复核解析器、配置和钩子信任。若曾安装开发版 `code-guard@code-guard-plugins`，先在插件管理中停用该副本，再按 README 从稳定源目录添加原市场。已有旧版 `$code-guard` 转发脚本可继续按原标识查找插件。全新安装使用五个命名空间入口。
+确认只有一份启用的 `code-guard@local-code-guard`，版本与当前源码清单一致。在新会话中调用 `$code-guard:doctor`，复核解析器、配置和钩子信任。若曾安装开发版 `code-guard@code-guard-plugins`，先在插件管理中停用该副本，再在原源码目录运行 `codex plugin marketplace add "$PWD"`。已有旧版 `$code-guard` 转发脚本可继续按原标识查找插件。全新安装使用五个命名空间入口。
 
 ## Codex 回合检查
 

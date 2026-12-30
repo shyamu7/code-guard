@@ -10,20 +10,20 @@
   <img src="https://img.shields.io/badge/agents-7-335bc0?style=flat-square" alt="7 coding agents">
 </p>
 <p align="center">
-  <strong>Catch new code quality issues in your Git diff.</strong><br>
+  <strong>Review Git diffs and spot over-splitting in AI refactors.</strong><br>
   Run locally in seven coding agents or from the command line.
 </p>
 <p align="center">
   <a href="#supported-agents">Agents</a> · <a href="#quick-start">Quick start</a> · <a href="#standalone-cli">CLI</a> · <a href="#examples">Examples</a> · <a href="README.zh-CN.md">简体中文</a>
 </p>
 
-## What it catches
+## Complexity fell from 4 to 2. Is the code easier to change?
 
-Two lines of Rust read and print the service port. If `PORT` is missing, `unwrap()` panics. The temporary `dbg!` also prints the value to stderr.
+A refactor splits one shipping function into four. Peak complexity drops from 4 to 2, but changing the free shipping threshold now takes three calls to reach `step3`.
 
-![Default check summary with rust-dbg and rust-unwrap, two warnings and exit code 0.](assets/readme/terminal.svg)
+![Peak complexity falls from 4 to 2. Decisions stay at 3, functions grow from 1 to 4 and lines from 8 to 20.](assets/readme/refactor.svg)
 
-Both findings are warnings by default. The [Rust policy](plugins/code-guard/examples/rust.yml) makes leftover debug output an error. [See the diff](#rust)
+The default diff check passes. Comparing against a pre-refactor baseline gives **five advisories**. The same three decisions now span four functions. [Reproduce the comparison](#follow-the-shipping-fee)
 
 ## Supported agents
 
@@ -43,25 +43,23 @@ For agents other than Codex, [install the CLI from the same checkout](INSTALL.md
 
 ### Install in Codex
 
-Use Git, Python 3.12 and the Codex CLI. On macOS or Linux, choose a permanent location for the checkout and set up the parser environment. The plugin includes its own engine.
+With Git, Python 3.12 and a plugin-capable Codex CLI, install directly from GitHub. Codex manages the checkout.
 
 ```sh
-git clone https://github.com/shyamu7/code-guard.git
-cd code-guard
-python3.12 -m venv "$HOME/.local/share/code-guard/venv"
-"$HOME/.local/share/code-guard/venv/bin/python" -m pip install -r plugins/code-guard/requirements.txt
-codex plugin marketplace add "$PWD"
+codex plugin marketplace add shyamu7/code-guard
 codex plugin add code-guard@local-code-guard
 ```
 
-Keep the checkout. Open a new Codex session in your project and try `$code-guard:check Review my diff and show new findings with line numbers.`
+Open a new Codex session in your project and run `$code-guard:doctor`. Python, TypeScript and Java use the standard library. For Rust, Swift and JavaScript, the skill can install the pinned parsers in a dedicated environment with your approval. The CLI command `code-guard doctor` only diagnoses issues. [Manual setup for a local checkout](INSTALL.md#manual-codex-installation)
+
+**Before editing**, ask `$code-guard:refactor Capture a baseline for src and wait.` After editing, ask the same session to compare against that baseline.
 
 ### Standalone CLI
 
 With Git on PATH, activate a Python 3.12 virtual environment. Run the following in the repository you want to check.
 
 ```sh
-python -m pip install https://github.com/shyamu7/code-guard/releases/download/v0.8.0/code_guard_cli-0.8.0-py3-none-any.whl
+python -m pip install https://github.com/shyamu7/code-guard/releases/download/v0.8.1/code_guard_cli-0.8.1-py3-none-any.whl
 code-guard check
 ```
 
@@ -121,6 +119,12 @@ code-guard audit src --top 5
 
 ### Rust
 
+Two lines of Rust read and print the service port. If `PORT` is missing, `unwrap()` panics. The temporary `dbg!` also prints the value to stderr.
+
+![Default check summary with rust-dbg and rust-unwrap, two warnings and exit code 0.](assets/readme/terminal.svg)
+
+Both findings are warnings by default. The [Rust policy](plugins/code-guard/examples/rust.yml) makes leftover debug output an error.
+
 ![Two additions in main.rs use unwrap to read PORT and dbg! to print it.](assets/readme/diff.svg)
 
 ```sh
@@ -130,10 +134,6 @@ code-guard check --files src/main.rs
 With the example policy, the exit code changes from 0 to 1. Use `--format json` for full details. Text diagnostics are in Chinese and include stable rule IDs.
 
 ### Follow the shipping fee
-
-A refactor splits one shipping function into four. Peak complexity drops from 4 to 2, but changing the free shipping threshold now takes three calls to reach `step3`.
-
-![Peak complexity falls from 4 to 2. Decisions stay at 3, functions grow from 1 to 4 and lines from 8 to 20.](assets/readme/refactor.svg)
 
 Code Guard reported five advisories. Each numbered helper triggered `mechanical-split`. The other two flagged function growth and displaced complexity. These findings invite review and never block a commit. Can you tell from a helper's name which business rule it owns?
 

@@ -1,6 +1,6 @@
 # Choose your host
 
-Use the [v0.8.0 source tree](https://github.com/shyamu7/code-guard/tree/v0.8.0) for host adapters. Install the CLI from the **same source revision**. Keep the checkout and virtual environment outside the repository being reviewed. Use Python 3.12 and Git. Use Node 24 for the adapter tests.
+For Codex, follow the [GitHub marketplace setup](README.md#install-in-codex). For other hosts, use the [v0.8.1 source tree](https://github.com/shyamu7/code-guard/tree/v0.8.1) for host adapters. Install the CLI from the **same source revision**. Keep the checkout and virtual environment outside the repository being reviewed. Use Python 3.12 and Git. Use Node 24 for the adapter tests.
 
 | Host | Setup | What happens on new errors in block mode |
 |---|---|---|
@@ -11,6 +11,21 @@ Use the [v0.8.0 source tree](https://github.com/shyamu7/code-guard/tree/v0.8.0) 
 | [Oh My Pi](adapters/omp/README.md) | Extension sharing Pi transport | Advisory notification |
 | [DeepSeek Harness Web](adapters/dsh/README.md) | Web profile patch | Backend warning only |
 | [Hermes CLI](adapters/hermes/README.md) | Local CLI plugin | Log warning only |
+
+## Manual Codex installation
+
+Use this alternative for a local source checkout. Both installation methods use the same marketplace ID. If it is already registered, check `codex plugin marketplace list` and keep the existing source.
+
+On macOS or Linux, run these commands from a permanent checkout with Git, Python 3.12 and a plugin-capable Codex CLI. Skip the first line if the dedicated Python 3.12 environment already exists.
+
+```sh
+python3.12 -m venv "$HOME/.local/share/code-guard/venv"
+"$HOME/.local/share/code-guard/venv/bin/python" -m pip install -r plugins/code-guard/requirements.txt
+codex plugin marketplace add "$PWD"
+codex plugin add code-guard@local-code-guard
+```
+
+Start a new session and run `$code-guard:doctor`. If you set `CODE_GUARD_PYTHON`, it takes precedence over the dedicated environment. Keep using the same checkout for updates.
 
 ## Shared setup for non-Codex adapters
 

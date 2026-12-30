@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.8.1](https://github.com/shyamu7/code-guard/releases/tag/v0.8.1) · 2026-12-30
+
+- In a new session, run `$code-guard:doctor` to check parser availability. With your approval, the skill can set up the pinned dependencies for JavaScript, Rust and Swift in a dedicated Python 3.12 environment. The CLI diagnostic stays read-only.
+- Both READMEs now lead with a reproducible example of a refactor that lowers peak complexity while spreading three decisions across four functions.
+- The plugin includes an icon, installation guidance and security reporting instructions. CI uses pinned GitHub Actions and verifies hashes for parser dependencies.
+
+Automatic turn checks remain off by default. This patch does not change detection rules.
+
 ## [v0.8.0](https://github.com/shyamu7/code-guard/releases/tag/v0.8.0) · 2026-12-30
 
 This release includes both local milestones below.

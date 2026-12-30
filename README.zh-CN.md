@@ -10,20 +10,20 @@
   <img src="https://img.shields.io/badge/agents-7-335bc0?style=flat-square" alt="7 coding agents">
 </p>
 <p align="center">
-  <strong>在本地检查 Git 改动，找出这次新增的代码质量问题。</strong><br>
+  <strong>在本地检查 Git 改动，发现 AI 重构中可能过度拆分的代码。</strong><br>
   支持七种 AI 编程助手，也可以单独使用命令行。
 </p>
 <p align="center">
   <a href="#支持平台">支持平台</a> · <a href="#快速安装">快速安装</a> · <a href="#standalone-cli">CLI</a> · <a href="#示例">示例</a> · <a href="README.md">English</a>
 </p>
 
-## 能查出什么
+## 圈复杂度从 4 降到 2，代码更好改了吗？
 
-两行 Rust 代码读取并打印服务端口。如果没有设置 `PORT`，`unwrap()` 会触发 panic。临时调试用的 `dbg!` 也会把端口写到标准错误流。
+一个运费函数拆成四个后，最大圈复杂度从 4 降到 2。下次要调整免邮门槛，却得沿着调用链追三步才能找到 `step3`。
 
-![默认规则下，rust-dbg 和 rust-unwrap 各提醒一次，0 个错误，退出码 0。](assets/readme/terminal.svg)
+![运费重构实测。最大圈复杂度从 4 降到 2，决策点仍为 3，函数从 1 个增至 4 个，代码从 8 行增至 20 行。](assets/readme/refactor.svg)
 
-默认规则给出两条提醒。使用 [Rust 示例配置](plugins/code-guard/examples/rust.yml) 后，遗留的调试输出会被判为错误。[查看改动](#rust)
+默认增量检查通过了。与重构前的快照对比后，Code Guard 给出 **5 条提醒**。原来的三个决策点一个没少，只是分散到了四个函数里。[复现这次对比](#运费去哪了)
 
 ## 支持平台
 
@@ -45,18 +45,16 @@
 
 ### 在 Codex 中安装
 
-在 macOS 或 Linux 上准备好 Git、Python 3.12 和 Codex CLI。插件已内置检查引擎，请在可长期保留的目录中执行。
+准备好 Git、Python 3.12 和支持插件的 Codex CLI。直接从 GitHub 安装，源码由 Codex 管理。
 
 ```sh
-git clone https://github.com/shyamu7/code-guard.git
-cd code-guard
-python3.12 -m venv "$HOME/.local/share/code-guard/venv"
-"$HOME/.local/share/code-guard/venv/bin/python" -m pip install -r plugins/code-guard/requirements.txt
-codex plugin marketplace add "$PWD"
+codex plugin marketplace add shyamu7/code-guard
 codex plugin add code-guard@local-code-guard
 ```
 
-保留源码目录。在项目里新开 Codex 会话，输入 `$code-guard:check 检查本次改动，列出新增问题和行号。`
+在项目里新开 Codex 会话，运行 `$code-guard:doctor`。Python、TypeScript 和 Java 只用标准库。Rust、Swift 和 JavaScript 需要额外的解析器，确认后由该技能在专用环境中安装。命令行 `code-guard doctor` 只做诊断。[从本地源码手动安装](INSTALL.md#manual-codex-installation)
+
+**改代码前**输入 `$code-guard:refactor 为 src 保存基线快照，等待我修改。` 改完后，在同一会话里让它与刚才的快照对比。
 
 <a id="standalone-cli"></a>
 
@@ -65,7 +63,7 @@ codex plugin add code-guard@local-code-guard
 确保可以运行 Git，激活 Python 3.12 虚拟环境，在要检查的仓库中执行。
 
 ```sh
-python -m pip install https://github.com/shyamu7/code-guard/releases/download/v0.8.0/code_guard_cli-0.8.0-py3-none-any.whl
+python -m pip install https://github.com/shyamu7/code-guard/releases/download/v0.8.1/code_guard_cli-0.8.1-py3-none-any.whl
 code-guard check
 ```
 
@@ -125,6 +123,12 @@ code-guard audit src --top 5
 
 ### Rust
 
+两行 Rust 代码读取并打印服务端口。如果没有设置 `PORT`，`unwrap()` 会触发 panic。临时调试用的 `dbg!` 也会把端口写到标准错误流。
+
+![默认规则下，rust-dbg 和 rust-unwrap 各提醒一次，0 个错误，退出码 0。](assets/readme/terminal.svg)
+
+默认规则给出两条提醒。使用 [Rust 示例配置](plugins/code-guard/examples/rust.yml) 后，遗留的调试输出会被判为错误。
+
 ![Rust 改动。第 2 行用 unwrap 读取 PORT，第 3 行用 dbg! 打印端口。](assets/readme/diff.svg)
 
 ```sh
@@ -134,10 +138,6 @@ code-guard check --files src/main.rs
 应用示例配置后，退出码从 0 变为 1。文本报告包含中文说明和稳定的规则 ID。用 `--format json` 查看完整结果。
 
 ### 运费去哪了
-
-一个运费函数拆成四个后，最大圈复杂度从 4 降到 2。下次要调整免邮门槛，却得沿着调用链追三步才能找到 `step3`。
-
-![运费重构实测。最大圈复杂度从 4 降到 2，决策点仍为 3，函数从 1 个增至 4 个，代码从 8 行增至 20 行。](assets/readme/refactor.svg)
 
 Code Guard 在这次对比中给出 5 条提醒。三个编号函数各触发一次 `mechanical-split`，另外两条指出函数数量增加、复杂度发生转移。它们不会拦截提交。评审时值得问一句，**新函数的名字能告诉我该去哪里改规则吗？**
 
@@ -192,7 +192,7 @@ def step3(order):
 code-guard compare before.code-guard.snapshot.json
 ```
 
-以上数据来自 v0.5.0。图中的行数包含空行。两个版本都未超过默认复杂度阈值。要验证运费是否算对，还得测自提、会员和刚好达到免邮门槛的订单。
+已用 v0.8.0 复现。图中的行数包含空行。两个版本都未超过默认复杂度阈值。要验证运费是否算对，还得测自提、会员和刚好达到免邮门槛的订单。
 
 </details>
 
