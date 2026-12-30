@@ -14,7 +14,7 @@ Read [runtime](../runtime.md). Use [audit](../audit/SKILL.md) for an initial rea
 "$GUARD_PYTHON" -IB "$PLUGIN/scripts/code_guard.py" baseline "$TARGET" --repo . --format json
 ```
 
-3. Change one responsibility at a time within the authorized scope. Preserve behavior and run [check](../check/SKILL.md) plus relevant tests. When performance matters, use the project's existing benchmark. If available, use pstack's benchmark-checklist for measurement quality and its refactoring playbook for equivalence checks. Keep pstack optional.
+3. Change one responsibility at a time within the authorized scope. Preserve behavior and run [check](../check/SKILL.md) plus relevant tests. When performance matters, use the project's existing benchmark. Check that the same inputs produce equivalent results before and after the change. Keep benchmark inputs and conditions consistent.
 4. Compare with the unmodified baseline. Repeat the same --config if supplied.
 
 ```sh

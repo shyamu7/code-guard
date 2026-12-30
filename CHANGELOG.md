@@ -1,6 +1,6 @@
 # Changelog
 
-## [v0.8.0](https://github.com/ywu73/code-guard/releases/tag/v0.8.0) · 2026-12-30
+## [v0.8.0](https://github.com/shyamu7/code-guard/releases/tag/v0.8.0) · 2026-12-30
 
 This release includes both local milestones below.
 
@@ -18,7 +18,7 @@ This release includes both local milestones below.
 - Redesigned the [English homepage](README.md) and [Chinese guide](README.zh-CN.md) with measured refactoring examples.
 - Added [six language cases](cases/README.md) and [manual agent evaluations](evals/README.md).
 
-## [v0.5.0](https://github.com/ywu73/code-guard/releases/tag/v0.5.0) · 2026-12-30
+## [v0.5.0](https://github.com/shyamu7/code-guard/releases/tag/v0.5.0) · 2026-12-30
 
 First public release.
 
@@ -28,4 +28,4 @@ First public release.
 - Added lifecycle commands for managed Git hooks on POSIX. Preserved the `local-code-guard` marketplace identity for users of the earlier local plugin.
 - Made audit failures explicit for missing or empty scopes and fixed hook JSON output on legacy Windows code pages.
 
-[Release verification](https://github.com/ywu73/code-guard/actions/runs/52741040143) · [Upgrade instructions](plugins/code-guard/references/hooks.md)
+[Release verification](https://github.com/shyamu7/code-guard/actions/runs/52741040143) · [Upgrade instructions](plugins/code-guard/references/hooks.md)

@@ -1,6 +1,6 @@
 # Choose your host
 
-Use the [v0.8.0 source tree](https://github.com/ywu73/code-guard/tree/v0.8.0) for host adapters. Install the CLI from the **same source revision**. The v0.5.0 CLI lacks the turn command. Keep the checkout and virtual environment outside the repository being reviewed. Use Python 3.12 and Git. Use Node 24 for the adapter tests.
+Use the [v0.8.0 source tree](https://github.com/shyamu7/code-guard/tree/v0.8.0) for host adapters. Install the CLI from the **same source revision**. Keep the checkout and virtual environment outside the repository being reviewed. Use Python 3.12 and Git. Use Node 24 for the adapter tests.
 
 | Host | Setup | What happens on new errors in block mode |
 |---|---|---|
@@ -37,3 +37,34 @@ git config --local codeguard.stop warn
 Review the host logs and exercise a real turn before relying on delivery. Doctor reports the shared setting, the effective mode for the selected host and the expected state location in its own environment. With a shared setting of `block`, advisory hosts report `effective_mode=warn`. A host can supply a different data directory. The diagnostic cannot certify event delivery.
 
 The setting is shared across integrations and linked worktrees. Use `git config --local codeguard.stop off` to stop checks for all of them or unload just one adapter. No integration automatically enables Git pre-commit. See [Git hooks and upgrades](plugins/code-guard/references/hooks.md), [installation for agents](INSTALL_FOR_AGENTS.md) and [tested scope](EVIDENCE.md).
+
+## Run from source
+
+Use Git and Python 3.12. Run these commands from the root of the Code Guard checkout. Python, TypeScript and Java use the standard library. The other languages use the pinned Tree-sitter packages. Reuse a trusted environment or create a dedicated one.
+
+```sh
+export CODE_GUARD_PYTHON="$HOME/.local/share/code-guard/venv/bin/python"
+python3.12 -m venv "$HOME/.local/share/code-guard/venv"
+"$CODE_GUARD_PYTHON" -m pip install -r plugins/code-guard/requirements.txt
+guard="$PWD/plugins/code-guard/scripts/code_guard.py"
+"$CODE_GUARD_PYTHON" -IB "$guard" --version
+```
+
+On Windows, run the following in PowerShell from the checkout.
+
+```powershell
+$env:CODE_GUARD_PYTHON = "$HOME\.local\share\code-guard\venv\Scripts\python.exe"
+py -3.12 -m venv "$HOME\.local\share\code-guard\venv"
+& $env:CODE_GUARD_PYTHON -m pip install -r plugins/code-guard/requirements.txt
+$guard = (Resolve-Path plugins/code-guard/scripts/code_guard.py).Path
+& $env:CODE_GUARD_PYTHON -IB $guard --version
+```
+
+Use the target repository's root for REPO and adjust src to the directory under review.
+
+```sh
+REPO=/path/to/repo
+"$CODE_GUARD_PYTHON" -IB "$guard" doctor --repo "$REPO"
+"$CODE_GUARD_PYTHON" -IB "$guard" check --repo "$REPO" --base HEAD
+"$CODE_GUARD_PYTHON" -IB "$guard" audit src --repo "$REPO" --top 10
+```

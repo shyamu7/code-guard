@@ -4,7 +4,7 @@ A small reproducible example is especially useful for a static analyzer. Start w
 
 ## Report a finding
 
-For ordinary bugs, [open an issue](https://github.com/ywu73/code-guard/issues/new) with the CLI or plugin version, operating system, exact command, expected result and observed result. Include a minimal synthetic input, the rule ID and any relevant configuration. When a diff matters, include both versions and explain which lines changed.
+For ordinary bugs, [open an issue](https://github.com/shyamu7/code-guard/issues/new) with the CLI or plugin version, operating system, exact command, expected result and observed result. Include a minimal synthetic input, the rule ID and any relevant configuration. When a diff matters, include both versions and explain which lines changed.
 
 Keep private code, credentials, full agent transcripts and raw snapshots out of issues and pull requests. For a potential vulnerability, follow the [security policy](SECURITY.md).
 

@@ -39,4 +39,4 @@ Run `claude plugin validate --strict adapters/claude` and `claude plugin validat
 
 For native host checks, run `node adapters/pi/check-rpc.mjs` and `python -IB adapters/dsh/check_host.py` with the corresponding tools installed. Use the [Hermes instructions](adapters/hermes/README.md) to reproduce official plugin discovery and dispatch. These tests use separate host environments and are not part of the default GitHub workflow.
 
-The public [v0.5.0 CI](https://github.com/ywu73/code-guard/actions/runs/52741040143) predates these adapters. See the [current workflow runs](https://github.com/ywu73/code-guard/actions/workflows/test.yml) for package and adapter results.
+The public [v0.5.0 CI](https://github.com/shyamu7/code-guard/actions/runs/52741040143) predates these adapters. See the [current workflow runs](https://github.com/shyamu7/code-guard/actions/workflows/test.yml) for package and adapter results.

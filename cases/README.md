@@ -1,6 +1,6 @@
 # Six small changes worth reviewing
 
-These are synthetic examples for the default rules in [v0.5.0](https://github.com/ywu73/code-guard/releases/tag/v0.5.0). They use no project configuration. Copy a pair into a fresh, disposable Git directory to try it. The snippets are inputs to the analyzer, so you do not need to run the code or install six language toolchains.
+These are synthetic examples for the default rules in [v0.5.0](https://github.com/shyamu7/code-guard/releases/tag/v0.5.0). They use no project configuration. Copy a pair into a fresh, disposable Git directory to try it. The snippets are inputs to the analyzer, so you do not need to run the code or install six language toolchains.
 
 1. Install the [standalone CLI](../README.md#standalone-cli). Create a new empty directory and run `git init -q` there.
 2. Save the first block under the exact filename in its heading. Run the matching command in the table. An error exits with 1. A warning alone exits with 0.
