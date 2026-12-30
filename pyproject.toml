@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "code-guard-cli"
+description = "Local incremental code quality checks and refactoring comparisons for six languages"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+dynamic = ["version", "dependencies"]
+
+[project.scripts]
+code-guard = "guard_core.cli:main"
+
+[tool.setuptools]
+include-package-data = false
+packages = ["guard_core"]
+package-dir = {guard_core = "plugins/code-guard/scripts/guard_core"}
+
+[tool.setuptools.package-data]
+guard_core = ["templates/*.yml", "templates/*.sh"]
+
+[tool.setuptools.dynamic]
+version = {attr = "guard_core.__version__"}
+dependencies = {file = ["plugins/code-guard/requirements.txt"]}

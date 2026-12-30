@@ -12,7 +12,7 @@ from .analyzer_tree import FUNCTIONS, MissingGrammar, parser_for
 from .config import _resolve_config_file, load_config
 from .runner import detect_repo_languages
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parent
 MARK = "# Code Guard managed pre-commit v0.3"
 
 
@@ -35,7 +35,7 @@ def hook_path(root):
 
 def _wrapper():
     template = ROOT / "templates/pre-commit.sh"
-    script = ROOT / "scripts/code_guard.py"
+    script = ROOT / "__main__.py"
     return "\n".join((
         "#!/bin/sh", MARK,
         "export CODE_GUARD_SCRIPT=" + shlex.quote(str(script)),

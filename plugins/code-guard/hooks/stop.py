@@ -12,6 +12,7 @@ from tempfile import NamedTemporaryFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
+from guard_core import __version__ as VERSION
 from guard_core.config import load_config
 from guard_core.doctor import git, local_setting
 from guard_core.git_diff import collect_diff_scope
@@ -80,7 +81,7 @@ def _feedback(mode, fresh):
 
 def _turn(root, event, mode):
     directory = Path(os.environ["PLUGIN_DATA"]) / "turns"
-    path = directory / (digest(("0.4.0", root, event["session_id"])) + ".json")
+    path = directory / (digest((VERSION, root, event["session_id"])) + ".json")
     previous = json.loads(path.read_text()) if path.is_file() else {}
     if event["hook_event_name"] == "UserPromptSubmit":
         path.unlink(missing_ok=True)

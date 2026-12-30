@@ -11,10 +11,12 @@ trap 'rm -rf "$temp"' EXIT
 export CODEX_HOME="$temp/home"
 mkdir "$CODEX_HOME" "$temp/sample"
 codex plugin marketplace add "$PWD"
-codex plugin add code-guard@local-code-guard --json
-installed="$CODEX_HOME/plugins/cache/local-code-guard/code-guard/0.4.0"
+market=$(python3 -c 'import json; print(json.load(open(".agents/plugins/marketplace.json"))["name"])')
+codex plugin add "code-guard@$market" --json > "$temp/install.json"
+installed=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["installedPath"])' "$temp/install.json")
+python3 -IB "$installed/scripts/code_guard.py" --version
 diff -qr "$plugin" "$installed"
-for skill in check audit onboard doctor; do
+for skill in check audit onboard doctor refactor; do
   grep -qx "name: $skill" "$installed/skills/$skill/SKILL.md"
 done
 python3 -m pytest -q -p no:cacheprovider "$installed/tests"
@@ -39,4 +41,7 @@ python3 "$guard" check --repo . --files lib.rs App.swift test.user.js --format j
 for rule in rust-unwrap swift-force-unwrap js-eval; do
   grep -q "$rule" "$temp/new"
 done
+python3 -IB "$guard" baseline . --output "$temp/snapshot.json"
+python3 -IB "$guard" compare "$temp/snapshot.json" --format json > "$temp/comparison.json"
+python3 -c 'import json,sys; a=json.load(open(sys.argv[1])); assert a["complete"] and a["before"] == a["after"] and not a["changed"]' "$temp/comparison.json"
 echo 'Code Guard verification passed'

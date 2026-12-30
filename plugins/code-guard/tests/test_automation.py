@@ -61,6 +61,7 @@ def test_index_graph_and_fast_mode(repo):
     command(repo, "check", "--staged", "--mode", "fast")
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Requires POSIX shell or filenames")
 def test_actual_pre_commit(repo):
     command(repo, "install-hook")
     command(repo, "install-hook", status=2)
@@ -74,6 +75,7 @@ def test_actual_pre_commit(repo):
     assert json.loads(command(repo, "doctor", "--format", "json"))["pre_commit"] == "managed"
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Requires POSIX shell or filenames")
 def test_stop(repo, monkeypatch, tmp_path_factory):
     monkeypatch.setenv("PLUGIN_ROOT", str(PLUGIN))
     monkeypatch.setenv("CODE_GUARD_PYTHON", sys.executable)
@@ -104,11 +106,12 @@ def test_stop(repo, monkeypatch, tmp_path_factory):
     assert "systemMessage" in event("Stop")
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Requires POSIX shell or filenames")
 def test_existing_hook_path_and_missing_runtime(repo):
     git(repo, "config", "core.hooksPath", ".githooks")
     command(repo, "install-hook", status=2)
     assert not (repo / ".githooks").exists()
-    p = subprocess.run(["bash", PLUGIN / "templates/pre-commit.sh"], cwd=repo,
+    p = subprocess.run(["bash", PLUGIN / "scripts/guard_core/templates/pre-commit.sh"], cwd=repo,
                        env={"PATH": os.environ["PATH"]}, capture_output=True)
     assert p.returncode == 2
 
@@ -134,6 +137,7 @@ def test_full_cross_directory(repo):
     assert "circular-import" in command(repo, "check", "--staged", "--mode", "full", status=1)
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Requires POSIX shell or filenames")
 def test_untracked_and_control_characters(repo):
     (repo / "first.py").write_text(OK)
     git(repo, "add", ".")

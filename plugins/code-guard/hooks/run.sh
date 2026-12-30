@@ -1,6 +1,6 @@
 #!/bin/bash
 set -eu
-runtime="${CODE_GUARD_PYTHON:-$HOME/plugins/code-guard-codex/.venv/bin/python}"
+runtime="${CODE_GUARD_PYTHON:-$HOME/.local/share/code-guard/venv/bin/python}"
 if [[ -z "${CODE_GUARD_PYTHON:-}" && ! -x "$runtime" ]]; then
   runtime=python3
 fi

@@ -15,6 +15,6 @@ description: "只读分析 Rust、Swift、JavaScript、Python、TypeScript、Jav
 "$GUARD_PYTHON" -B "$PLUGIN/scripts/code_guard.py" audit "$TARGET" --repo . --top 15
 ```
 
-需要保存可比较的数据时使用 `--format json`，默认在会话内比较。依据[规则说明](../../references/rules-reference.md)核对最突出的函数与调用关系。给出文件位置、指标、风险及建议，区分历史问题和本次引入的问题。排名截断时不能将榜单长度当作总数。审计成功仅表示报告已生成。
+需要完整前后对比时使用 [refactor](../refactor/SKILL.md) 的 baseline 和 compare，审计 JSON 仅提供摘要与排名。依据[规则说明](../../references/rules-reference.md)核对最突出的函数与调用关系。给出文件位置、指标、风险及建议，区分历史问题和本次引入的问题。排名截断时不能将榜单长度当作总数。审计成功仅表示报告已生成。
 
 仅在明确要求重构时修改。先确认行为测试基线，再按职责小步简化，保持接口和错误语义。每批执行[增量检查](../check/SKILL.md)及相关测试，最后用相同范围、配置和参数复测，列表比较关键指标与测试结果。

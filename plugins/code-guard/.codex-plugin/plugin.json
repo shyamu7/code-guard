@@ -1,13 +1,18 @@
 {
   "name": "code-guard",
-  "version": "0.4.0",
-  "description": "Incremental checks, complexity audits and repository setup for Rust, Swift, JavaScript, Python, TypeScript and Java.",
+  "version": "0.5.0",
+  "description": "Diff-aware quality checks and refactoring comparisons for Rust, Swift, JavaScript, Python, TypeScript and Java.",
   "skills": "./skills/",
   "interface": {
     "displayName": "Code Guard",
-    "shortDescription": "增量检查、重构审计、环境诊断与可选提交检查",
-    "longDescription": "通过 Git 差异识别新增违规，比较历史超标函数的指标变化。支持 Rust、Swift、JavaScript、Python、TypeScript 和 Java，支持可选预设、语言级阈值、局部豁免和规则解释。",
+    "shortDescription": "Check changes, audit hotspots and compare refactors",
+    "longDescription": "Check changed lines against project policies, compare refactors and review possible over-splitting. Local analysis with optional hooks.",
     "category": "Developer Tools",
-    "defaultPrompt": ["检查当前改动有没有引入新的质量问题", "只读审计 src 目录，找出优先重构的函数", "为当前仓库设计 Code Guard 接入方案"]
-  }
+    "defaultPrompt": [
+      "Check my current changes",
+      "Review complexity hotspots in src",
+      "Compare a refactor against a baseline"
+    ]
+  },
+  "license": "MIT"
 }
