@@ -1,0 +1,11 @@
+# Copy to .code-guard.yml. The userscript preset blocks direct eval calls.
+preset: userscript
+ratchet: true
+check_tests: false
+languages:
+  javascript:
+    rules:
+      js-empty-promise-catch: error
+      js-console: warning
+    thresholds:
+      cyclomatic_max: 12

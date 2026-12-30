@@ -1,0 +1,11 @@
+# Copy to .code-guard.yml. The performance preset blocks dbg! in production.
+preset: performance
+ratchet: true
+check_tests: false
+languages:
+  rust:
+    rules:
+      rust-unwrap: warning
+      rust-expect: warning
+    thresholds:
+      cyclomatic_max: 12

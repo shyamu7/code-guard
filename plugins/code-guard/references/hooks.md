@@ -2,6 +2,17 @@
 
 插件注册 UserPromptSubmit 与 Stop 两个事件。Git pre-commit 独立安装。两条路径都不会自动修改业务文件、暂存改动或提交。启用前应核对项目授权。下面的配置命令均在目标 Git 仓库根目录执行。
 
+## 从 v0.4.0 升级
+
+保留原市场标识 `local-code-guard` 和原来的源目录。更新该目录的源码后，先核对 `codex plugin list --json` 中的市场来源与预期一致，再刷新安装副本。
+
+```sh
+codex plugin add code-guard@local-code-guard
+codex plugin list --json
+```
+
+确认只有一份启用的 `code-guard@local-code-guard`，版本为 0.5.0。在新会话中调用 `$code-guard:doctor`，复核解析器、配置和钩子信任。若曾安装开发版 `code-guard@code-guard-plugins`，先在插件管理中停用该副本，再按 README 从稳定源目录添加原市场。已有旧版 `$code-guard` 转发脚本可继续按原标识查找插件。全新安装使用五个命名空间入口。
+
 ## Codex 回合检查
 
 在 Codex 中检查并信任插件钩子后，按仓库选择一种模式。默认关闭。Git 本地配置通常由同仓库的关联工作树共享。
@@ -30,6 +41,18 @@ guard="$src/plugins/code-guard/scripts/code_guard.py"
 "$CODE_GUARD_PYTHON" -IB "$guard" doctor --repo .
 ```
 
-安装器只在默认 .git/hooks 中新建 pre-commit，作用于共享该钩子目录的工作树。拒绝覆盖已有文件和自定义路径。已有钩子可由维护者显式设置 CODE_GUARD_SCRIPT 和 CODE_GUARD_PYTHON 后调用[模板](../scripts/guard_core/templates/pre-commit.sh)，需保留原检查与退出码。卸载时先确认 doctor 显示 managed，核对 .git/hooks/pre-commit 与生成内容一致，只移除该入口。移动源目录或解释器后需重新核对。
+安装器只在默认 `.git/hooks` 中新建 pre-commit，作用于共享该目录的工作树。已有自定义钩子可由维护者设置 CODE_GUARD_SCRIPT 和 CODE_GUARD_PYTHON 后调用[模板](../scripts/guard_core/templates/pre-commit.sh)，需保留原检查与退出码。
+
+### 更新与卸载
+
+在主工作树使用准备长期保留的解释器和引擎。以下命令适用于已安装的 CLI。从源码运行时将 `code-guard` 换为上面的 `"$CODE_GUARD_PYTHON" -IB "$guard"`。
+
+| 目的 | 命令 | 预期结果 |
+|---|---|---|
+| 检查现状 | `code-guard doctor` | 查看 pre_commit 状态 |
+| 切换到当前运行环境或恢复执行权限 | `code-guard update-hook` | 重新诊断为 managed |
+| 退出 Git 检查 | `code-guard uninstall-hook` | 重新诊断为 absent |
+
+升级 v0.4.0、移动解释器或更换安装位置后，原钩子可能显示 different-runtime。更新和卸载只接受符合当前或旧版完整生成格式的普通文件，包括失去执行权限的钩子。遇到 external、符号链接、非默认路径或自定义内容时手动核对，不能仅凭标记覆盖或删除。先卸载钩子再移除运行环境。上述命令不会更改 Codex 回合检查设置。
 
 提交时按 Git 索引选行，通过 git cat-file 读取普通文件对象，在临时目录分析暂存的源文件、配置与依赖，结束后清理。忽略符号链接和子模块，不执行检出过滤器。仅提醒时放行，错误或无法执行检查时阻断。doctor 检查解释器、解析器可用性、常见配置问题和钩子路径，不替代实际提交验证。

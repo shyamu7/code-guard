@@ -6,7 +6,7 @@ import json
 from typing import Any
 
 from .config import GuardConfig
-from .policy import effective
+from .policy import canonical, effective
 from .models import FileAnalysis, FunctionMetric, GuardReport, Violation
 
 
@@ -44,27 +44,36 @@ def _format_check_text(report: GuardReport) -> str:
 
     if report.errors:
         lines.append(f"\n🔴 红线报错（{len(report.errors)} 项，必须修复）:")
-        for idx, item in enumerate(report.errors, start=1):
-            lines.extend(_format_violation(idx, item))
+        lines.extend(_format_groups(report.errors))
 
     if report.warnings:
         lines.append(f"\n🟡 黄线提醒（{len(report.warnings)} 项，建议关注）:")
-        for idx, item in enumerate(report.warnings, start=1):
-            lines.extend(_format_violation(idx, item))
+        lines.extend(_format_groups(report.warnings))
 
     status = "✅ 通过（含提醒）" if report.passed else "❌ 未通过（请先修复全部红线报错）"
     lines.append(f"\n结论: {status} | 红线 {len(report.errors)} 项，黄线 {len(report.warnings)} 项")
     return "\n".join(lines)
 
 
-def _format_violation(index: int, item: Violation) -> list[str]:
-    loc = f"{item.file}:{item.line}"
-    sym = f" [{item.symbol}]" if item.symbol else ""
-    return [
-        f"  {index}. [{item.rule}] {loc}{sym}",
-        f"     问题: {item.message}",
-        f"     建议: {item.suggestion}",
-    ]
+def _format_groups(items: list[Violation]) -> list[str]:
+    """Keep all locations and messages, showing each shared recommendation once."""
+    groups: dict[tuple[str, str], list[Violation]] = {}
+    for item in items:
+        groups.setdefault((item.rule, item.suggestion), []).append(item)
+
+    def priority(key: tuple[str, str]) -> tuple[int, int, str]:
+        rank = {"hardcoded-secret": 0, "syntax-error": 1}
+        return rank.get(canonical(key[0]), 2), -len(groups[key]), key[0]
+
+    lines = []
+    for rule, suggestion in sorted(groups, key=priority):
+        matches = groups[rule, suggestion]
+        lines.append(f"  [{rule}] {len(matches)} 项")
+        lines.append(f"    建议: {suggestion}")
+        for item in sorted(matches, key=lambda v: (v.file, v.line)):
+            symbol = f" [{item.symbol}]" if item.symbol else ""
+            lines.append(f"    {item.file}:{item.line}{symbol}  {item.message}")
+    return lines
 
 
 def format_audit_report(

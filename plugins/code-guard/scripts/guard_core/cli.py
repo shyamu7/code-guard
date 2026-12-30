@@ -13,7 +13,7 @@ from . import __version__, refactor
 from .analyzer_tree import MissingGrammar
 from .config import load_config
 from .policy import explain
-from .doctor import diagnose, install
+from .doctor import diagnose, manage_hook
 from .reporter import format_audit_report, format_check_report
 from .runner import detect_repo_languages, run_audit, run_check
 
@@ -60,8 +60,14 @@ def build_parser() -> argparse.ArgumentParser:
     doctor = sub.add_parser("doctor", help="Diagnose parsers, project config and hooks")
     doctor.add_argument("--repo", default=".")
     doctor.add_argument("--format", choices=("text", "json"), default="text")
-    hook = sub.add_parser("install-hook", help="Install pre-commit for all worktrees; refuse existing hooks")
-    hook.add_argument("--repo", default=".")
+    for action, help_text in (
+        ("install-hook", "Install pre-commit without overwriting an existing hook"),
+        ("update-hook", "Refresh a managed pre-commit with this runtime"),
+        ("uninstall-hook", "Remove only a managed pre-commit"),
+    ):
+        hook = sub.add_parser(action, help=help_text)
+        hook.add_argument("--repo", default=".")
+        hook.set_defaults(hook_action=action)
     return parser
 
 
@@ -126,8 +132,8 @@ def _run(argv: list[str] | None = None) -> int:
         return refactor.run(args)
     if args.command == "doctor":
         return diagnose(Path(args.repo).resolve(), args.format)
-    if args.command == "install-hook":
-        install(Path(args.repo).resolve())
+    if hasattr(args, "hook_action"):
+        manage_hook(Path(args.repo).resolve(), args.hook_action)
         return 0
     if args.command == "check":
         return _cmd_check(args)

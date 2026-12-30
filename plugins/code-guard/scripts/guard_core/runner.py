@@ -381,11 +381,19 @@ def run_audit(
     """Scan a directory or file to produce a refactoring baseline heatmap."""
     config = load_config(repo_root, config_path)
     abs_target = (repo_root / target_path).resolve()
+    if not abs_target.is_relative_to(repo_root.resolve()):
+        raise ValueError(f"Audit target is outside the repository: {target_path}")
+    if not abs_target.exists():
+        raise ValueError(f"Audit target does not exist: {target_path}")
     if abs_target.is_file():
         rel = abs_target.relative_to(repo_root.resolve()).as_posix()
         files = [rel] if detect_language(rel) and not is_excluded(rel, config) else []
-    else:
+    elif abs_target.is_dir():
         files = _walk_supported_files(repo_root.resolve(), abs_target, config)
+    else:
+        raise ValueError(f"Unsupported audit target: {target_path}")
+    if not files:
+        raise ValueError(f"No supported files in scope: {target_path}. Check file types and exclusions.")
 
     analyses_map: dict[str, FileAnalysis] = {}
     for rel_path in sorted(files):

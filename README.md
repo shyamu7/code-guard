@@ -16,7 +16,50 @@ code-guard baseline src --output baseline.code-guard.snapshot.json
 code-guard compare baseline.code-guard.snapshot.json
 ```
 
-Use a fresh snapshot filename. The optional `code-guard install-hook` command adds a pre-commit hook to the current repository on POSIX. Keep the installed environment in place while using this hook.
+Use a fresh snapshot filename. The optional `code-guard install-hook` command adds a pre-commit hook to the current repository on POSIX. Run `code-guard update-hook` to switch a managed hook to the active environment or `code-guard uninstall-hook` before removing that environment. Custom hooks are left untouched.
+
+## Example review
+
+In a Git repository with a single file, `src/score.py`, run `code-guard check --files src/score.py`. The original seven arguments exceed the default limit of six. The check exits with status 1. Diagnostics currently use Chinese text with stable rule identifiers.
+
+```text
+  [param-count] 1 项
+    建议: 将相关联的多个参数封装为 dataclass / Config / Options 对象，降低调用方传错位风险。
+    src/score.py:1 [score]  函数 `score()` 的函数入参个数为 7，超过红线上限 6
+```
+
+Capture a baseline with the command above. If the inputs always form one collection, update the function and its callers together.
+
+```diff
+-def score(a, b, c, d, e, f, g):
+-    return sum((a, b, c, d, e, f, g))
++def score(values):
++    return sum(values)
+```
+
+Run `code-guard compare baseline.code-guard.snapshot.json`. Selected output from this example follows.
+
+```text
+over_limit: 1 -> 0
+max params: 7 -> 1
+changed: 1
+  src/score.py:1 score  params -6
+```
+
+The function now meets the parameter limit. Test the revised call sites separately. The comparison measures structure and cannot prove equivalent behavior.
+
+## Language support
+
+| Language | Files | Examples and limits |
+|---|---|---|
+| Python | .py | AST checks for mutable defaults and bare except clauses |
+| TypeScript | .ts, .tsx | Heuristics for explicit any and empty promise handlers, without type resolution |
+| Java | .java | Heuristics for unbounded executors and date patterns, without compilation |
+| Rust | .rs | Checks unwrap, unsafe and dbg! calls without expanding macros |
+| Swift | .swift | Checks forced casts and unwraps. Module imports do not establish file-level cycles |
+| JavaScript | .js, .user.js, .jsx, .mjs, .cjs | Checks eval and empty handlers. Implicit globals may be missed |
+
+Start with the [Rust](plugins/code-guard/examples/rust.yml), [Swift](plugins/code-guard/examples/swift.yml) or [userscript](plugins/code-guard/examples/userscript.yml) example. Review the settings before copying one to `.code-guard.yml` in your repository root. Use `code-guard doctor` to check the configuration. An audit exits with status 2 if its target is missing or no supported files remain after exclusions.
 
 ## Run from a checkout without installing the CLI
 
@@ -63,11 +106,11 @@ Snapshots default to private temporary files. Keep them local and remove them af
 
 ## Install in Codex
 
-With Codex CLI available, run from this checkout:
+Set up the parser environment as described above. The plugin bundles the engine and does not need a separate CLI install. Version 0.5.0 keeps the 0.4.0 marketplace identifier `local-code-guard`. For upgrades, see [migration and hook maintenance](plugins/code-guard/references/hooks.md) before changing the active installation. For a fresh install, run from this checkout with Codex CLI available.
 
 ```sh
 codex plugin marketplace add "$PWD"
-codex plugin add code-guard@code-guard-plugins
+codex plugin add code-guard@local-code-guard
 ```
 
 Keep the checkout accessible to the local marketplace. Make CODE_GUARD_PYTHON available to Codex when using a custom environment. Start a new session after installing. Avoid enabling another copy of the same plugin from a different marketplace.
@@ -91,4 +134,4 @@ PATH="$(dirname "$CODE_GUARD_PYTHON"):$PATH" "$CODE_GUARD_PYTHON" -IB verify_cli
 PATH="$(dirname "$CODE_GUARD_PYTHON"):$PATH" bash verify.sh
 ```
 
-The final command requires Codex CLI and Bash. It installs the plugin into a temporary CODEX_HOME and tests that copy. GitHub Actions runs the Python suite without Codex credentials. POSIX-only cases are skipped on Windows. See [release checks](RELEASING.md).
+The final command requires Codex CLI and Bash. It installs the plugin into a temporary CODEX_HOME and tests that copy. GitHub Actions builds a wheel from the source distribution, tests both installations and runs the Python suite without Codex credentials. POSIX-only cases are skipped on Windows. See [release checks](RELEASING.md).

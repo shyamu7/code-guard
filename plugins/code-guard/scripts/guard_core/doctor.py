@@ -1,19 +1,15 @@
-"""Read-only runtime diagnostics and explicit local pre-commit installation."""
+"""Read-only diagnostics and repository checks for Git hook management."""
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
-import shlex
 import subprocess
 import sys
 
 from .analyzer_tree import FUNCTIONS, MissingGrammar, parser_for
 from .config import _resolve_config_file, load_config
 from .runner import detect_repo_languages
-
-ROOT = Path(__file__).resolve().parent
-MARK = "# Code Guard managed pre-commit v0.3"
+from .precommit import hook_status, manage
 
 
 def git(root, *args):
@@ -33,50 +29,16 @@ def hook_path(root):
     return Path(git(root, "rev-parse", "--path-format=absolute", "--git-path", "hooks/pre-commit"))
 
 
-def _wrapper():
-    template = ROOT / "templates/pre-commit.sh"
-    script = ROOT / "__main__.py"
-    return "\n".join((
-        "#!/bin/sh", MARK,
-        "export CODE_GUARD_SCRIPT=" + shlex.quote(str(script)),
-        "export CODE_GUARD_PYTHON=" + shlex.quote(sys.executable),
-        "exec /bin/bash " + shlex.quote(str(template)), "",
-    ))
-
-
-def install(root):
+def manage_hook(root, action):
     if Path(git(root, "rev-parse", "--show-toplevel")).resolve() != root:
         raise ValueError("请指定仓库根目录")
     if git(root, "rev-parse", "--git-dir") != ".git" or not (root / ".git").is_dir():
-        raise ValueError("请从主工作树安装，Git 钩子将应用于关联工作树")
+        raise ValueError("请从主工作树管理钩子，Git 钩子将应用于关联工作树")
     path = hook_path(root)
-    if path != root / ".git/hooks/pre-commit" or path.parent.is_symlink():
+    if (path != root / ".git/hooks/pre-commit" or path.parent.is_symlink()
+            or (root / ".git").is_symlink()):
         raise ValueError("已有自定义 hooksPath，请手动集成，不覆盖")
-    path.parent.mkdir(exist_ok=True)
-    with path.open("x", encoding="utf-8") as output:
-        output.write(_wrapper())
-    path.chmod(0o755)
-    print(f"已安装 {path}，同仓库其他工作树也会使用此钩子。")
-
-
-def _hook_status(path):
-    if path.is_symlink():
-        return "external"
-    if not path.exists():
-        return "absent"
-    if not os.access(path, os.X_OK):
-        return "not-executable"
-    content = path.read_text(errors="replace")
-    if MARK not in content:
-        return "external"
-    if content == _wrapper():
-        return "managed"
-    runtime = Path(sys.executable)
-    for alias in ("python", "python3", f"python{sys.version_info.major}.{sys.version_info.minor}"):
-        sibling = runtime.with_name(alias)
-        if sibling.exists() and sibling.samefile(runtime) and content == _wrapper().replace(str(runtime), str(sibling)):
-            return "managed"
-    return "different-runtime"
+    manage(path, action)
 
 
 def _validate_config(root):
@@ -97,7 +59,7 @@ def diagnose(root, fmt):
         except MissingGrammar:
             missing.append(language)
     config, preset, config_error = _validate_config(root)
-    hook = _hook_status(hook_path(root))
+    hook = hook_status(hook_path(root))
     mode = local_setting(root, "codeguard.stop")
     healthy = not (set(missing) & set(languages)) and config != "invalid"
     healthy &= hook not in {"different-runtime", "not-executable"} and mode in {"off", "warn", "block"}

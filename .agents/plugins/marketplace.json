@@ -1,5 +1,5 @@
 {
-  "name": "code-guard-plugins",
+  "name": "local-code-guard",
   "interface": {"displayName": "Code Guard for Codex"},
   "plugins": [{
     "name": "code-guard",

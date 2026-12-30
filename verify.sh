@@ -13,6 +13,7 @@ mkdir "$CODEX_HOME" "$temp/sample"
 codex plugin marketplace add "$PWD"
 market=$(python3 -c 'import json; print(json.load(open(".agents/plugins/marketplace.json"))["name"])')
 codex plugin add "code-guard@$market" --json > "$temp/install.json"
+test "$market" = local-code-guard
 installed=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["installedPath"])' "$temp/install.json")
 python3 -IB "$installed/scripts/code_guard.py" --version
 diff -qr "$plugin" "$installed"

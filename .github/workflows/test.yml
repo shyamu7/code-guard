@@ -20,6 +20,19 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: python -m pip install . pytest
+      - run: python -m pip install build pytest
+      - name: Build the sdist and a wheel from that sdist
+        run: python -m build
+      - name: Test installed wheel
+        shell: bash
+        run: |
+          python -m pip install dist/*.whl
+          python -m pip check
+          python -IB verify_cli.py
       - run: python -m pytest -q -p no:cacheprovider plugins/code-guard/tests
-      - run: python -IB verify_cli.py
+      - name: Test installation from the sdist
+        shell: bash
+        run: |
+          python -m pip install --force-reinstall dist/*.tar.gz
+          python -m pip check
+          python -IB verify_cli.py

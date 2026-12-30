@@ -1,0 +1,11 @@
+# Copy to .code-guard.yml. The desktop preset blocks forced casts.
+preset: desktop
+ratchet: true
+check_tests: false
+languages:
+  swift:
+    rules:
+      swift-force-try: error
+      swift-force-unwrap: warning
+    thresholds:
+      nesting_max: 3

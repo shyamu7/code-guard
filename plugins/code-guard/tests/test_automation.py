@@ -203,3 +203,63 @@ def test_policy_hooks(repo, monkeypatch, tmp_path_factory):
     event("UserPromptSubmit")
     (repo / "app.js").write_text("eval(y);")
     assert not event("Stop")
+
+
+@pytest.mark.parametrize("target", ["missing", "empty", "readme.txt", "ignored.py", ".."])
+def test_invalid_audit_scope(repo, target):
+    (repo / "empty").mkdir()
+    (repo / "readme.txt").write_text("notes")
+    (repo / "ignored.py").write_text(OK)
+    (repo / ".code-guard.yml").write_text('exclude_globs: ["ignored.py"]\n')
+    for mode in ("text", "json"):
+        assert not command(repo, "audit", target, "--format", mode, status=2)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Requires POSIX Git hooks")
+def test_upgrade_legacy_hook(repo):
+    import shlex
+
+    path = repo / ".git/hooks/pre-commit"
+    old = repo / "old guard's path"
+    path.write_text(
+        "#!/bin/sh\n# Code Guard managed pre-commit v0.3\n"
+        f"export CODE_GUARD_SCRIPT={shlex.quote(str(old / 'scripts/code_guard.py'))}\n"
+        f"export CODE_GUARD_PYTHON={shlex.quote(str(old / 'bin/python'))}\n"
+        f"exec /bin/bash {shlex.quote(str(old / 'templates/pre-commit.sh'))}\n"
+    )
+    path.chmod(0o755)
+    assert json.loads(command(repo, "doctor", "--format", "json", status=2))["pre_commit"] == "different-runtime"
+    command(repo, "update-hook")
+    assert str(old) not in path.read_text()
+    assert json.loads(command(repo, "doctor", "--format", "json"))["pre_commit"] == "managed"
+    path.chmod(0o644)
+    command(repo, "update-hook")
+    assert os.access(path, os.X_OK)
+    command(repo, "uninstall-hook")
+    assert not path.exists()
+    command(repo, "update-hook", status=2)
+    command(repo, "uninstall-hook", status=2)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Requires POSIX Git hooks")
+@pytest.mark.parametrize("kind", ["manual", "edited", "link", "custom-path", "changed-template"])
+def test_never_replace_unmanaged_hooks(repo, kind):
+    command(repo, "install-hook")
+    hook = repo / ".git/hooks/pre-commit"
+    if kind == "manual":
+        hook.write_text("#!/bin/sh\necho custom\n")
+    elif kind == "edited":
+        hook.write_text(hook.read_text() + "echo custom\n")
+    elif kind == "link":
+        hook.rename(repo / "original")
+        hook.symlink_to(repo / "original")
+    elif kind == "custom-path":
+        git(repo, "config", "core.hooksPath", ".hooks")
+        (repo / ".hooks").mkdir()
+        hook = hook.rename(repo / ".hooks/pre-commit")
+    else:
+        hook.write_text(hook.read_text().replace("templates/pre-commit.sh", "custom.sh"))
+    original = hook.read_bytes()
+    for action in ("install-hook", "update-hook", "uninstall-hook"):
+        command(repo, action, status=2)
+        assert hook.read_bytes() == original and hook.is_symlink() == (kind == "link")

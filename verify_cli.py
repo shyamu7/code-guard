@@ -19,6 +19,7 @@ def run(*args, status=0):
 def check_hooks(source):
     run("code-guard", "install-hook")
     run("code-guard", "install-hook", status=2)
+    run("code-guard", "update-hook")
     assert json.loads(run("code-guard", "doctor", "--format", "json"))["pre_commit"] == "managed"
     source.write_text("def bad(a,b,c,d,e,f,g): return a\n")
     run("git", "add", "src")
@@ -26,6 +27,8 @@ def check_hooks(source):
     source.write_text("def good(): return 1\n")
     run("git", "add", "src")
     run("git", "commit", "-qm", "good")
+    run("code-guard", "uninstall-hook")
+    assert not Path(".git/hooks/pre-commit").exists()
 
 
 def verify():
