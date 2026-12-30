@@ -9,7 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import __version__, refactor
+from . import __version__, refactor, turn
 from .analyzer_tree import MissingGrammar
 from .config import load_config
 from .policy import explain
@@ -26,6 +26,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--version", action="version", version="Code Guard " + __version__)
     sub = parser.add_subparsers(dest="command", required=True)
+
+    event = sub.add_parser("turn", help="Process a host event from stdin (JSON)")
+    event.add_argument("--host", required=True, choices=turn.HOSTS)
+    event.add_argument("--native", action="store_true", help="Use native Codex or Claude Code hook JSON")
 
     p_check = sub.add_parser("check", help="Run incremental check on git diff or specific files.")
     p_check.add_argument("--repo", default=".", help="Repository root path (default: .)")
@@ -58,6 +62,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_init.add_argument("--repo", default=".", help="Repository root path (default: .)")
     p_init.add_argument("--force", action="store_true", help="Overwrite existing .code-guard.yml")
     doctor = sub.add_parser("doctor", help="Diagnose parsers, project config and hooks")
+    doctor.add_argument("--host", choices=turn.HOSTS, help="Show host turn storage and delivery limits")
     doctor.add_argument("--repo", default=".")
     doctor.add_argument("--format", choices=("text", "json"), default="text")
     for action, help_text in (
@@ -128,10 +133,18 @@ def _cmd_init(args: argparse.Namespace) -> int:
 def _run(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.command == "turn":
+        if args.native:
+            if args.host not in {"claude-code", "codex"}:
+                raise ValueError("Native input requires claude-code or codex")
+            turn.run_hook(args.host)
+        else:
+            print(json.dumps(turn.handle(args.host, json.load(sys.stdin.buffer))))
+        return 0
     if args.command in {"baseline", "compare"}:
         return refactor.run(args)
     if args.command == "doctor":
-        return diagnose(Path(args.repo).resolve(), args.format)
+        return diagnose(Path(args.repo).resolve(), args.format, turn.host_info(args.host))
     if hasattr(args, "hook_action"):
         manage_hook(Path(args.repo).resolve(), args.hook_action)
         return 0

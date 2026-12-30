@@ -121,6 +121,12 @@ code-guard check --files src/main.rs
 
 用仓库里的 [Rust 示例配置](plugins/code-guard/examples/rust.yml) 再检查同一个文件，`rust-dbg` 升为错误，`rust-unwrap` 保持提醒，退出码变成 1。图中展示的是实测结果摘要，完整位置、规则和建议可用 `--format json` 查看。
 
+## 其他编程助手
+
+v0.8.0 提供 Claude Code 插件，以及 OpenCode 1.x、Pi、Oh My Pi、DeepSeek Harness Web 和 Hermes CLI 的提醒功能。只有 Codex 和 Claude Code 可以请求继续处理。使用这些适配器时请**从同一份源码安装 CLI**，v0.5.0 发布包还没有 `turn` 命令。
+
+[各平台安装](INSTALL.md) · [验证范围](EVIDENCE.md) · [六语言案例](cases/README.md) · [架构说明](ARCHITECTURE.md)
+
 ## 快速安装
 
 准备好 Git 和 Python 3.12。选一个入口即可，无需安装 pstack。
@@ -144,10 +150,10 @@ codex plugin add code-guard@local-code-guard
 
 ### 单独用命令行
 
-在已激活的 Python 3.12 虚拟环境中安装[正式版](https://github.com/ywu73/code-guard/releases/tag/v0.5.0)。已克隆仓库也可在根目录执行 `python -m pip install .`。
+在已激活的 Python 3.12 虚拟环境中安装[正式版](https://github.com/ywu73/code-guard/releases/tag/v0.8.0)。已克隆仓库也可在根目录执行 `python -m pip install .`。
 
 ```sh
-python -m pip install https://github.com/ywu73/code-guard/releases/download/v0.5.0/code_guard_cli-0.5.0-py3-none-any.whl
+python -m pip install https://github.com/ywu73/code-guard/releases/download/v0.8.0/code_guard_cli-0.8.0-py3-none-any.whl
 code-guard --version
 ```
 
@@ -212,7 +218,7 @@ code-guard audit src --top 5
 
 ## 验证结果
 
-[v0.5.0 的 CI](https://github.com/ywu73/code-guard/actions/runs/52741040143) 在 Ubuntu、macOS 和 Windows 上通过了 CLI 安装和测试。Windows 跳过 POSIX 专用用例。Codex 插件安装另用临时环境验证。
+[CI](https://github.com/ywu73/code-guard/actions/workflows/test.yml) 在 Ubuntu、macOS 和 Windows 上验证 CLI 安装并运行测试。Windows 跳过 POSIX 专用用例。Codex 插件安装另用临时环境验证。
 
 <details>
 <summary>从源码复验</summary>

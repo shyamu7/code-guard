@@ -1,0 +1,11 @@
+{
+  "name": "code-guard-tools",
+  "description": "Code Guard plugins for local Git quality checks.",
+  "owner": {"name": "Code Guard contributors"},
+  "plugins": [{
+    "name": "code-guard",
+    "description": "Local incremental checks and optional turn feedback. Requires the Code Guard CLI.",
+    "source": "./adapters/claude",
+    "version": "0.8.0"
+  }]
+}

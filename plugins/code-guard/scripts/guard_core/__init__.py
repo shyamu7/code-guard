@@ -2,6 +2,6 @@
 
 from .models import FileAnalysis, FunctionMetric, GuardReport, Violation
 
-__version__ = "0.5.0"
+__version__ = "0.8.0"
 
 __all__ = ["FileAnalysis", "FunctionMetric", "GuardReport", "Violation"]

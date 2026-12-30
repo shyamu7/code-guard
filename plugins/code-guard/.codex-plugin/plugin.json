@@ -1,6 +1,6 @@
 {
   "name": "code-guard",
-  "version": "0.5.0",
+  "version": "0.8.0",
   "description": "Diff-aware quality checks and refactoring comparisons for Rust, Swift, JavaScript, Python, TypeScript and Java.",
   "skills": "./skills/",
   "interface": {

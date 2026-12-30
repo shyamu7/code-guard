@@ -30,6 +30,21 @@ jobs:
           python -m pip check
           python -IB verify_cli.py
       - run: python -m pytest -q -p no:cacheprovider plugins/code-guard/tests
+      - name: Check Hermes callback contract
+        run: python -IB adapters/hermes/check.py
+      - uses: actions/setup-node@v6
+        if: runner.os != 'Windows'
+        with:
+          node-version: "24"
+      - name: Test adapter event contracts and installed CLI
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          export CODE_GUARD_BIN="$(command -v code-guard)"
+          python -IB adapters/check.py
+          node --test adapters/opencode/test.mjs
+          node adapters/pi/check.mjs
+          node adapters/check.mjs
       - name: Test installation from the sdist
         shell: bash
         run: |

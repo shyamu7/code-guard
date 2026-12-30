@@ -50,7 +50,7 @@ def _validate_config(root):
         return "invalid", None, str(exc)
 
 
-def diagnose(root, fmt):
+def diagnose(root, fmt, host_info=None):
     languages = detect_repo_languages(root)
     missing = []
     for language in sorted(FUNCTIONS):
@@ -67,6 +67,10 @@ def diagnose(root, fmt):
                   languages=languages, missing_parsers=missing, config=config,
                   preset=preset, config_error=config_error,
                   pre_commit=hook, stop_setting=mode, codex_delivery="not-verified")
+    if host_info:
+        report.update(host_info)
+        report["effective_mode"] = ("warn" if mode == "block" and host_info["feedback"] == "advisory"
+                                    else mode)
     if fmt == "json":
         print(json.dumps(report, ensure_ascii=False))
     else:

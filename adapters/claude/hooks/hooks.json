@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [{"hooks": [{
+      "type": "command",
+      "command": "/bin/bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\"",
+      "timeout": 12
+    }]}],
+    "Stop": [{"hooks": [{
+      "type": "command",
+      "command": "/bin/bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\"",
+      "timeout": 12
+    }]}]
+  }
+}

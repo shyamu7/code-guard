@@ -33,6 +33,13 @@ def check_hooks(source):
 
 def verify():
     version = json.loads((PLUGIN / ".codex-plugin/plugin.json").read_text())["version"]
+    root = PLUGIN.parents[1]
+    claude = root / "adapters/claude/.claude-plugin/plugin.json"
+    market = root / ".claude-plugin/marketplace.json"
+    hermes = root / "adapters/hermes/plugin.yaml"
+    assert version == json.loads(claude.read_text())["version"]
+    assert version == json.loads(market.read_text())["plugins"][0]["version"]
+    assert f"version: {version}" in hermes.read_text().splitlines()
     bundled = [sys.executable, "-IB", PLUGIN / "scripts/code_guard.py"]
     assert run("code-guard", "--version") == run(*bundled, "--version") == f"Code Guard {version}\n"
     run("git", "init", "-q")

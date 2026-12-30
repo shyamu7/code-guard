@@ -1,0 +1,11 @@
+- id: session-telemetry-otel
+  disabled: true
+- id: desktop-product-telemetry
+  disabled: true
+- id: product-analytics
+  disabled: true
+- id: session-title-llm
+  disabled: true
+- insert:
+    - id: guard-probe
+      name: './probe.mjs'

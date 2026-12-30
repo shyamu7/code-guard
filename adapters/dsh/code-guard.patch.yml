@@ -1,0 +1,3 @@
+- insert:
+    - id: code-guard
+      name: './index.mjs'

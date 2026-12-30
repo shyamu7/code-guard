@@ -117,6 +117,12 @@ A missing `PORT` will panic. Whether startup should fail depends on the service.
 
 The [Rust example policy](plugins/code-guard/examples/rust.yml) makes `rust-dbg` an error while `rust-unwrap` remains a warning. The same check now exits with 1. The image summarizes actual output. Diagnostics use Chinese text and stable rule IDs. Use `--format json` for the full findings.
 
+## Other coding agents
+
+Code Guard v0.8.0 includes a Claude Code plugin and advisory adapters for OpenCode 1.x, Pi, Oh My Pi, DeepSeek Harness Web and Hermes CLI. Only Codex and Claude Code can request a continuation. Install the CLI **from this checkout** for these adapters. The v0.5.0 wheel does not include `turn`.
+
+[Host setup](INSTALL.md) · [Verified capabilities](EVIDENCE.md) · [Six language examples](cases/README.md) · [Architecture](ARCHITECTURE.md)
+
 ## Install in Codex
 
 Use Git, Python 3.12 and the Codex CLI. On macOS or Linux, choose a permanent location for the checkout and set up the parser environment. The plugin includes its own engine.
@@ -134,10 +140,10 @@ Start a new session in your project. Keep the checkout accessible. Set `CODE_GUA
 
 ## Standalone CLI
 
-Install the [wheel](https://github.com/ywu73/code-guard/releases/tag/v0.5.0) in an active Python 3.12 virtual environment with Git on PATH. You can also run `python -m pip install .` from a checkout.
+Install the [wheel](https://github.com/ywu73/code-guard/releases/tag/v0.8.0) in an active Python 3.12 virtual environment with Git on PATH. You can also run `python -m pip install .` from a checkout.
 
 ```sh
-python -m pip install https://github.com/ywu73/code-guard/releases/download/v0.5.0/code_guard_cli-0.5.0-py3-none-any.whl
+python -m pip install https://github.com/ywu73/code-guard/releases/download/v0.8.0/code_guard_cli-0.8.0-py3-none-any.whl
 code-guard --version
 ```
 
@@ -230,7 +236,7 @@ REPO=/path/to/repo
 
 ## Verification
 
-[The v0.5.0 workflow](https://github.com/ywu73/code-guard/actions/runs/52741040143) passed on Ubuntu, macOS and Windows. Windows skips POSIX-only tests. Codex installation is verified separately.
+[CI](https://github.com/ywu73/code-guard/actions/workflows/test.yml) tests the CLI and packages on Ubuntu, macOS and Windows. Windows skips POSIX-only tests. Codex installation is verified separately.
 
 <details>
 <summary>Run the checks locally</summary>
