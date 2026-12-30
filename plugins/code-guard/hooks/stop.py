@@ -114,4 +114,4 @@ if __name__ == "__main__":
     except (KeyError, ValueError, RuntimeError, OSError, subprocess.CalledProcessError):
         result = {"systemMessage": "Code Guard 未完成本轮检查，请运行 code-guard:doctor。"}
     if result:
-        print(json.dumps(result, ensure_ascii=False))
+        print(json.dumps(result))

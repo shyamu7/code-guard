@@ -263,3 +263,13 @@ def test_never_replace_unmanaged_hooks(repo, kind):
     for action in ("install-hook", "update-hook", "uninstall-hook"):
         command(repo, action, status=2)
         assert hook.read_bytes() == original and hook.is_symlink() == (kind == "link")
+
+
+def test_hook_json_preserves_chinese_on_legacy_windows_stdout(repo):
+    # Missing cwd triggers a diagnostic. Simulate a pipe using the Windows ANSI code page.
+    output = subprocess.check_output(
+        [sys.executable, "-B", PLUGIN / "hooks/stop.py"],
+        cwd=repo, input=b'{"hook_event_name":"Stop"}',
+        env={**os.environ, "PYTHONIOENCODING": "cp1252"},
+    )
+    assert "未完成本轮检查" in json.loads(output.decode("ascii"))["systemMessage"]
