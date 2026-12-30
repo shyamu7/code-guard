@@ -1,0 +1,10 @@
+{
+  "name": "local-code-guard",
+  "interface": {"displayName": "Code Guard for Codex"},
+  "plugins": [{
+    "name": "code-guard",
+    "source": {"source": "local", "path": "./plugins/code-guard"},
+    "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
+    "category": "Developer Tools"
+  }]
+}

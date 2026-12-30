@@ -1,0 +1,73 @@
+# Code Guard 增量代码质量与架构约束配置
+# 支持语言：Python (.py) / TypeScript (.ts, .tsx) / Java (.java) / Rust (.rs) / Swift (.swift) / JavaScript (.js, .jsx, .mjs, .cjs)
+
+# 可选预设 default / performance / desktop / userscript（backend 兼容 default）
+preset: default
+# 可选规则级别 error / warning / off
+# rules:
+#   rust-unwrap: warning
+# languages:
+#   rust:
+#     thresholds:
+#       func_ncss_max: 80
+#     rules:
+#       rust-dbg: error
+
+# 棘轮模式：存量已超标的老函数、老文件、老循环依赖不阻断，但禁止恶化；新代码严格按红线卡
+ratchet: true
+
+# 默认跳过测试目录（设为 true 则连同测试一起检查）
+check_tests: false
+
+thresholds:
+  # 函数级红线
+  cyclomatic_max: 15
+  cognitive_warn: 15
+  cognitive_max: 25
+  nesting_max: 4
+  func_ncss_max: 80
+  params_max: 6
+  bool_ops_max: 4
+
+  # 文件/页面级红线
+  file_lines_warn: 800
+  file_lines_max: 1500
+
+  # 增量重复代码与单次改动体积
+  duplicate_warn_lines: 20
+  duplicate_error_lines: 30
+  diff_lines_warn: 500
+
+# 额外忽略的生成目录、第三方快照等
+exclude_globs:
+  - "**/migrations/**"
+  - "**/__snapshots__/**"
+
+# 允许保留控制台打印的 CLI / 脚本目录（仍拦截 breakpoint / debugger）
+allow_debug_globs:
+  - "**/cli/**"
+  - "**/scripts/**"
+
+# Java 黑名单高危/老旧依赖（可按团队需要追加）
+java_illegal_imports:
+  - "com.alibaba.fastjson"
+  - "sun.misc.BASE64Encoder"
+  - "sun.misc.BASE64Decoder"
+  - "com.mysql.jdbc.StringUtils"
+  - "org.codehaus.jackson"
+  - "org.apache.commons.lang."
+
+# TypeScript 路径别名映射（可选，用于解析循环依赖和分层边界）
+ts_aliases: {}
+  # "@/": "frontend/src/"
+
+# 架构分层单向依赖规则（按需取消注释或自定义）
+deny_imports: []
+  # - name: no-service-to-router
+  #   from: "backend/services/**"
+  #   to: "backend/routers/**"
+  #   reason: "服务层禁止反向依赖路由层"
+  # - name: no-shared-to-feature
+  #   from: "frontend/src/shared/**"
+  #   to: "frontend/src/features/**"
+  #   reason: "公共底层模块禁止反向依赖业务功能层"

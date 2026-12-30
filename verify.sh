@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+export PYTHONDONTWRITEBYTECODE=1
+if [ -x "$PWD/.venv/bin/python3" ]; then
+  export PATH="$PWD/.venv/bin:$PATH"
+fi
+plugin="$PWD/plugins/code-guard"
+temp="$(mktemp -d)"
+trap 'rm -rf "$temp"' EXIT
+export CODEX_HOME="$temp/home"
+mkdir "$CODEX_HOME" "$temp/sample"
+codex plugin marketplace add "$PWD"
+codex plugin add code-guard@local-code-guard --json
+installed="$CODEX_HOME/plugins/cache/local-code-guard/code-guard/0.4.0"
+diff -qr "$plugin" "$installed"
+for skill in check audit onboard doctor; do
+  grep -qx "name: $skill" "$installed/skills/$skill/SKILL.md"
+done
+python3 -m pytest -q -p no:cacheprovider "$installed/tests"
+guard="$installed/scripts/code_guard.py"
+cd "$temp/sample"
+git init -q
+python3 "$guard" init --repo .
+test -s .code-guard.yml
+echo 'def ok(): return 1' > sample.py
+python3 "$guard" audit . --repo . --format json | python3 -m json.tool > "$temp/audit"
+grep -q 'sample.py' "$temp/audit"
+python3 "$guard" check --repo . --files sample.py
+echo 'def bad(a,b,c,d,e,f,g): return a' > sample.py
+status=0
+python3 "$guard" check --repo . --files sample.py --format json > "$temp/report" || status=$?
+test "$status" = 1
+grep -q 'param-count' "$temp/report"
+echo 'fn run(x: Option<i32>) { x.unwrap(); }' > lib.rs
+echo 'func read(_ x: Int?) -> Int { return x! }' > App.swift
+echo 'const f = x => eval(x);' > test.user.js
+python3 "$guard" check --repo . --files lib.rs App.swift test.user.js --format json > "$temp/new"
+for rule in rust-unwrap swift-force-unwrap js-eval; do
+  grep -q "$rule" "$temp/new"
+done
+echo 'Code Guard verification passed'
