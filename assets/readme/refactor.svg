@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="410" viewBox="0 0 960 410" role="img" aria-labelledby="title">
+<title id="title">src/shipping.py</title>
+<rect x="1" y="1" width="958" height="408" rx="22" fill="#10162e" stroke="#323b61"/>
+<circle cx="34" cy="34" r="6" fill="#ff949e"/>
+<circle cx="56" cy="34" r="6" fill="#ffca82"/>
+<circle cx="78" cy="34" r="6" fill="#63f3cf"/>
+<text x="106" y="41" text-anchor="start" fill="#eff4ff" font-weight="600" font-size="20" font-family="SFMono-Regular,Menlo,Consolas,monospace">src/shipping.py</text>
+<text x="926" y="41" text-anchor="end" fill="#a5b5da" font-weight="500" font-size="17" font-family="SFMono-Regular,Menlo,Consolas,monospace">BASELINE  /  COMPARE</text>
+<path d="M2 66H958" stroke="#323b61" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="34" y="122" text-anchor="start" fill="#a5b5da" font-weight="700" font-size="18" font-family="SFMono-Regular,Menlo,Consolas,monospace">BEFORE</text>
+<rect x="162" y="90" width="163" height="50" rx="11" fill="#1c2647" stroke="#323b61"/>
+<text x="243.5" y="122" text-anchor="middle" fill="#63f3cf" font-weight="600" font-size="21" font-family="SFMono-Regular,Menlo,Consolas,monospace">shipping</text>
+<circle cx="360" cy="115" r="8" fill="#63f3cf"/>
+<circle cx="392" cy="115" r="8" fill="#63f3cf"/>
+<circle cx="424" cy="115" r="8" fill="#63f3cf"/>
+<text x="458" y="122" text-anchor="start" fill="#a5b5da" font-weight="500" font-size="19" font-family="SFMono-Regular,Menlo,Consolas,monospace">3 decisions</text>
+<text x="34" y="205" text-anchor="start" fill="#a5b5da" font-weight="700" font-size="18" font-family="SFMono-Regular,Menlo,Consolas,monospace">AFTER</text>
+<rect x="162" y="173" width="163" height="50" rx="11" fill="#1c2647" stroke="#323b61"/>
+<text x="243.5" y="205" text-anchor="middle" fill="#b4a3ff" font-weight="600" font-size="21" font-family="SFMono-Regular,Menlo,Consolas,monospace">shipping</text>
+<path d="M334 198h36m-7 -6 7 6 -7 6" stroke="#a5b5da" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="379" y="173" width="145" height="50" rx="11" fill="#1c2647" stroke="#323b61"/>
+<text x="451.5" y="205" text-anchor="middle" fill="#b4a3ff" font-weight="600" font-size="21" font-family="SFMono-Regular,Menlo,Consolas,monospace">step1</text>
+<circle cx="492" cy="198" r="6" fill="#63f3cf"/>
+<path d="M533 198h36m-7 -6 7 6 -7 6" stroke="#a5b5da" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="578" y="173" width="145" height="50" rx="11" fill="#1c2647" stroke="#323b61"/>
+<text x="650.5" y="205" text-anchor="middle" fill="#b4a3ff" font-weight="600" font-size="21" font-family="SFMono-Regular,Menlo,Consolas,monospace">step2</text>
+<circle cx="691" cy="198" r="6" fill="#63f3cf"/>
+<path d="M732 198h36m-7 -6 7 6 -7 6" stroke="#a5b5da" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="777" y="173" width="145" height="50" rx="11" fill="#1c2647" stroke="#323b61"/>
+<text x="849.5" y="205" text-anchor="middle" fill="#b4a3ff" font-weight="600" font-size="21" font-family="SFMono-Regular,Menlo,Consolas,monospace">step3</text>
+<circle cx="890" cy="198" r="6" fill="#63f3cf"/>
+<rect x="32" y="255" width="215" height="124" rx="12" fill="#19213e" stroke="none"/>
+<text x="51" y="291" text-anchor="start" fill="#a5b5da" font-weight="500" font-size="21" font-family="Inter,Arial,sans-serif">Peak complexity</text>
+<text x="51" y="348" text-anchor="start" fill="#eff4ff" font-weight="700" font-size="38" font-family="SFMono-Regular,Menlo,Consolas,monospace">4</text>
+<path d="M92 335h28m-7 -6 7 6 -7 6" stroke="#a5b5da" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="142" y="348" text-anchor="start" fill="#63f3cf" font-weight="700" font-size="38" font-family="SFMono-Regular,Menlo,Consolas,monospace">2</text>
+<rect x="259" y="255" width="215" height="124" rx="12" fill="#19213e" stroke="none"/>
+<text x="278" y="291" text-anchor="start" fill="#a5b5da" font-weight="500" font-size="21" font-family="Inter,Arial,sans-serif">Decisions</text>
+<text x="278" y="348" text-anchor="start" fill="#eff4ff" font-weight="700" font-size="38" font-family="SFMono-Regular,Menlo,Consolas,monospace">3</text>
+<path d="M319 335h28m-7 -6 7 6 -7 6" stroke="#a5b5da" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="369" y="348" text-anchor="start" fill="#eff4ff" font-weight="700" font-size="38" font-family="SFMono-Regular,Menlo,Consolas,monospace">3</text>
+<rect x="486" y="255" width="215" height="124" rx="12" fill="#19213e" stroke="none"/>
+<text x="505" y="291" text-anchor="start" fill="#a5b5da" font-weight="500" font-size="21" font-family="Inter,Arial,sans-serif">Functions</text>
+<text x="505" y="348" text-anchor="start" fill="#eff4ff" font-weight="700" font-size="38" font-family="SFMono-Regular,Menlo,Consolas,monospace">1</text>
+<path d="M546 335h28m-7 -6 7 6 -7 6" stroke="#a5b5da" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="596" y="348" text-anchor="start" fill="#b4a3ff" font-weight="700" font-size="38" font-family="SFMono-Regular,Menlo,Consolas,monospace">4</text>
+<rect x="713" y="255" width="215" height="124" rx="12" fill="#19213e" stroke="none"/>
+<text x="732" y="291" text-anchor="start" fill="#a5b5da" font-weight="500" font-size="21" font-family="Inter,Arial,sans-serif">Lines</text>
+<text x="732" y="348" text-anchor="start" fill="#eff4ff" font-weight="700" font-size="38" font-family="SFMono-Regular,Menlo,Consolas,monospace">8</text>
+<path d="M773 335h28m-7 -6 7 6 -7 6" stroke="#a5b5da" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="823" y="348" text-anchor="start" fill="#b4a3ff" font-weight="700" font-size="38" font-family="SFMono-Regular,Menlo,Consolas,monospace">20</text>
+</svg>

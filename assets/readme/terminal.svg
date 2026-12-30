@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="266" viewBox="0 0 960 266" role="img" aria-labelledby="title">
+<title id="title">code-guard</title>
+<rect x="1" y="1" width="958" height="264" rx="22" fill="#10162e" stroke="#323b61"/>
+<circle cx="34" cy="34" r="6" fill="#ff949e"/>
+<circle cx="56" cy="34" r="6" fill="#ffca82"/>
+<circle cx="78" cy="34" r="6" fill="#63f3cf"/>
+<text x="106" y="41" text-anchor="start" fill="#eff4ff" font-weight="600" font-size="20" font-family="SFMono-Regular,Menlo,Consolas,monospace">code-guard</text>
+<text x="926" y="41" text-anchor="end" fill="#a5b5da" font-weight="500" font-size="17" font-family="SFMono-Regular,Menlo,Consolas,monospace">CHECK  /  DEFAULT</text>
+<path d="M2 66H958" stroke="#323b61" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="34" y="114" text-anchor="start" fill="#63f3cf" font-weight="700" font-size="22" font-family="SFMono-Regular,Menlo,Consolas,monospace">$</text>
+<text x="68" y="114" text-anchor="start" fill="#eff4ff" font-weight="500" font-size="23" font-family="SFMono-Regular,Menlo,Consolas,monospace">code-guard check --files src/main.rs</text>
+<text x="68" y="164" text-anchor="start" fill="#ffca82" font-weight="500" font-size="21" font-family="SFMono-Regular,Menlo,Consolas,monospace">[rust-dbg]</text>
+<text x="312" y="164" text-anchor="start" fill="#eff4ff" font-weight="500" font-size="21" font-family="SFMono-Regular,Menlo,Consolas,monospace">src/main.rs:3</text>
+<text x="68" y="204" text-anchor="start" fill="#ffca82" font-weight="500" font-size="21" font-family="SFMono-Regular,Menlo,Consolas,monospace">[rust-unwrap]</text>
+<text x="312" y="204" text-anchor="start" fill="#eff4ff" font-weight="500" font-size="21" font-family="SFMono-Regular,Menlo,Consolas,monospace">src/main.rs:2</text>
+<path d="M34 222H924" stroke="#323b61" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="36" y="250" text-anchor="start" fill="#63f3cf" font-weight="600" font-size="18" font-family="SFMono-Regular,Menlo,Consolas,monospace">exit 0</text>
+<text x="924" y="250" text-anchor="end" fill="#a5b5da" font-weight="500" font-size="18" font-family="SFMono-Regular,Menlo,Consolas,monospace">0 errors    2 warnings</text>
+</svg>

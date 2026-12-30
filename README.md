@@ -1,52 +1,163 @@
-# Code Guard
+<p align="center">
+  <img src="assets/logo.svg" width="104" alt="Code Guard">
+</p>
+<h1 align="center">Code Guard</h1>
+<p align="center">
+  <a href="https://github.com/ywu73/code-guard/releases/latest"><img src="https://img.shields.io/github/v/release/ywu73/code-guard?style=flat-square&amp;color=7356d9" alt="Release"></a>
+  <a href="https://github.com/ywu73/code-guard/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/ywu73/code-guard/test.yml?branch=main&amp;style=flat-square&amp;label=CI" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-283353?style=flat-square" alt="MIT"></a>
+  <img src="https://img.shields.io/badge/languages-6-087568?style=flat-square" alt="6 languages">
+</p>
+<p align="center">
+  <strong>“I cut complexity in half.”</strong><br>
+  “Then why do I need four functions to change the shipping fee?”
+</p>
+<p align="center">
+  Review Git changes locally and see where complexity went after a refactor.<br>
+  Use Code Guard in Codex or run it as a standalone CLI.
+</p>
+<p align="center">
+  <a href="#follow-the-shipping-fee">Example</a> ·
+  <a href="#install-in-codex">Install in Codex</a> ·
+  <a href="#standalone-cli">CLI</a> ·
+  <a href="#faq">FAQ</a> ·
+  <a href="README.zh-CN.md">简体中文</a>
+</p>
 
-[简体中文](README.zh-CN.md) · [MIT](LICENSE)
+---
 
-Code Guard checks Git changes and compares refactors across Python, TypeScript, Java, Rust, Swift and JavaScript. Use the CLI independently or install the Codex plugin. Analysis runs locally. There is no server, database or required project configuration.
+## Follow the shipping fee
 
-## Install the standalone CLI
+You ask an AI assistant to tidy up the shipping calculation. Pickup orders, members and orders worth 99 or more ship free. Everyone else pays 8.
 
-From the checkout root, run `python -m pip install .` in an activated Python 3.12 virtual environment with Git on PATH. This installs the six language analyzers and the `code-guard` command. You can also install the local wheel with pip. Neither Codex nor pstack is required. Keep the environment active and switch to the repository you want to check.
+It gives each condition a function of its own. Peak cyclomatic complexity drops from 4 to 2.
+
+The next day, the free shipping threshold goes up to 129. You open `shipping()` and find a single line.
+
+```python
+return step1(order)
+```
+
+**Which step knows the price?**
+
+![Peak complexity falls from 4 to 2. Decisions stay at 3, functions grow from 1 to 4 and lines from 8 to 20.](assets/readme/refactor.svg)
+
+Each green dot marks one decision. You now have to follow three calls to find the threshold in `step3`.
+
+Code Guard v0.5.0 reported five advisories. Each numbered helper triggered `mechanical-split`. The other two flagged function growth and displaced complexity. These findings invite review and never block a commit. Can you tell from a helper's name which business rule it owns?
+
+<details>
+<summary>Reproduce the comparison</summary>
+
+In an empty Git repository, save the original as `src/shipping.py`.
+
+```python
+def shipping(order):
+    if order.pickup:
+        return 0
+    if order.member:
+        return 0
+    if order.total >= 99:
+        return 0
+    return 8
+```
+
+Capture a baseline using a fresh filename.
 
 ```sh
+code-guard baseline src --output before.code-guard.snapshot.json
+```
+
+Replace the file with this version and compare.
+
+```python
+def shipping(order):
+    return step1(order)
+
+
+def step1(order):
+    if order.pickup:
+        return 0
+    return step2(order)
+
+
+def step2(order):
+    if order.member:
+        return 0
+    return step3(order)
+
+
+def step3(order):
+    if order.total >= 99:
+        return 0
+    return 8
+```
+
+```sh
+code-guard compare before.code-guard.snapshot.json
+```
+
+Line counts include blank lines. Test pickup, membership and threshold behavior independently.
+
+</details>
+
+## Two new lines in Rust
+
+You add two lines to see which port a service picked up.
+
+![Two additions in main.rs use unwrap to read PORT and dbg! to print it.](assets/readme/diff.svg)
+
+```sh
+code-guard check --files src/main.rs
+```
+
+![Default check summary with rust-dbg and rust-unwrap, two warnings and exit code 0.](assets/readme/terminal.svg)
+
+A missing `PORT` will panic. Whether startup should fail depends on the service. Your team might have a firm rule about removing debug prints before a commit, though.
+
+The [Rust example policy](plugins/code-guard/examples/rust.yml) makes `rust-dbg` an error while `rust-unwrap` remains a warning. The same check now exits with 1. The image summarizes actual output. Diagnostics use Chinese text and stable rule IDs. Use `--format json` for the full findings.
+
+## Install in Codex
+
+Use Git, Python 3.12 and the Codex CLI. On macOS or Linux, choose a permanent location for the checkout and set up the parser environment. The plugin includes its own engine.
+
+```sh
+git clone https://github.com/ywu73/code-guard.git
+cd code-guard
+python3.12 -m venv "$HOME/.local/share/code-guard/venv"
+"$HOME/.local/share/code-guard/venv/bin/python" -m pip install -r plugins/code-guard/requirements.txt
+codex plugin marketplace add "$PWD"
+codex plugin add code-guard@local-code-guard
+```
+
+Start a new session in your project. Keep the checkout accessible. Set `CODE_GUARD_PYTHON` in the Codex environment to use another interpreter. Upgrading from v0.4.0? Keep the original marketplace ID and run the last command again after updating the checkout. Avoid enabling duplicate copies.
+
+## Standalone CLI
+
+Install the [wheel](https://github.com/ywu73/code-guard/releases/tag/v0.5.0) in an active Python 3.12 virtual environment with Git on PATH. You can also run `python -m pip install .` from a checkout.
+
+```sh
+python -m pip install https://github.com/ywu73/code-guard/releases/download/v0.5.0/code_guard_cli-0.5.0-py3-none-any.whl
+code-guard --version
+```
+
+In the target repository, replace `src` with the directory you want to inspect.
+
+```sh
+code-guard doctor
 code-guard check
-code-guard audit src
-code-guard baseline src --output baseline.code-guard.snapshot.json
-# After refactoring
-code-guard compare baseline.code-guard.snapshot.json
+code-guard audit src --top 5
 ```
 
-Use a fresh snapshot filename. The optional `code-guard install-hook` command adds a pre-commit hook to the current repository on POSIX. Run `code-guard update-hook` to switch a managed hook to the active environment or `code-guard uninstall-hook` before removing that environment. Custom hooks are left untouched.
+## Try it in Codex
 
-## Example review
-
-In a Git repository with a single file, `src/score.py`, run `code-guard check --files src/score.py`. The original seven arguments exceed the default limit of six. The check exits with status 1. Diagnostics currently use Chinese text with stable rule identifiers.
-
-```text
-  [param-count] 1 项
-    建议: 将相关联的多个参数封装为 dataclass / Config / Options 对象，降低调用方传错位风险。
-    src/score.py:1 [score]  函数 `score()` 的函数入参个数为 7，超过红线上限 6
-```
-
-Capture a baseline with the command above. If the inputs always form one collection, update the function and its callers together.
-
-```diff
--def score(a, b, c, d, e, f, g):
--    return sum((a, b, c, d, e, f, g))
-+def score(values):
-+    return sum(values)
-```
-
-Run `code-guard compare baseline.code-guard.snapshot.json`. Selected output from this example follows.
-
-```text
-over_limit: 1 -> 0
-max params: 7 -> 1
-changed: 1
-  src/score.py:1 score  params -6
-```
-
-The function now meets the parameter limit. Test the revised call sites separately. The comparison measures structure and cannot prove equivalent behavior.
+| Skill | Ask Codex |
+|---|---|
+| `$code-guard:check` | Review my diff. Show only new findings with line numbers. |
+| `$code-guard:audit` | Which three functions in src would you refactor first and why? |
+| `$code-guard:refactor` | Capture a baseline for src now. Wait for my edits before comparing. |
+| `$code-guard:onboard` | Suggest exclusions and layer rules for this project before editing. |
+| `$code-guard:doctor` | Check parser availability, project settings and Git hooks. |
 
 ## Language support
 
@@ -61,9 +172,32 @@ The function now meets the parameter limit. Test the revised call sites separate
 
 Start with the [Rust](plugins/code-guard/examples/rust.yml), [Swift](plugins/code-guard/examples/swift.yml) or [userscript](plugins/code-guard/examples/userscript.yml) example. Review the settings before copying one to `.code-guard.yml` in your repository root. Use `code-guard doctor` to check the configuration. An audit exits with status 2 if its target is missing or no supported files remain after exclusions.
 
-## Run from a checkout without installing the CLI
+## Optional hooks
 
-Requirements: Git and Python 3.12. Run these commands from the directory containing this README. Python, TypeScript and Java use the standard library. The other languages use the pinned Tree-sitter packages. Reuse a trusted environment or create a dedicated one.
+- **Codex** — review and trust the plugin hooks, then run `git config --local codeguard.stop warn` in your project. Use `off` to disable or `block` to request one more turn when new errors appear.
+- **Git** — run `code-guard install-hook` in the primary worktree for staged checks. Linked worktrees sharing the same hooks directory are affected. Use `code-guard update-hook` to switch runtimes and `code-guard uninstall-hook` before removing the environment. Custom hooks are left untouched.
+
+Both launchers require POSIX and Bash. On Windows, use the CLI. See [hook maintenance](plugins/code-guard/references/hooks.md).
+
+## How checks work
+
+![Review a Git diff, run check, inspect the findings and check again.](assets/readme/workflow.svg)
+
+New code is checked against thresholds. For existing functions already over a limit, look for metrics that got worse. Use `audit` to review the entire target.
+
+<details>
+<summary>Scope, profiles and exit codes</summary>
+
+- Use `--staged` to check the index or `--base <ref>` to compare the working tree with a Git reference. Keep `--staged` separate from `--base`, `--files` and `--config`.
+- Choose a profile with `--mode`. The fast profile skips dependency analysis, standard checks nearby modules and full expands the dependency graph across the repository.
+- `check` exits 0 for no blocking findings, 1 for errors and 2 for invalid arguments, environment or configuration. Verify the checked file list.
+
+</details>
+
+<details>
+<summary>Run from a checkout without installing the CLI, including Windows</summary>
+
+Use Git and Python 3.12. Run these commands from the directory containing this README. Python, TypeScript and Java use the standard library. The other languages use the pinned Tree-sitter packages. Reuse a trusted environment or create a dedicated one.
 
 ```sh
 export CODE_GUARD_PYTHON="$HOME/.local/share/code-guard/venv/bin/python"
@@ -73,7 +207,7 @@ guard="$PWD/plugins/code-guard/scripts/code_guard.py"
 "$CODE_GUARD_PYTHON" -IB "$guard" --version
 ```
 
-For the CLI on Windows, use PowerShell in the checkout:
+On Windows, run the following in PowerShell from the checkout.
 
 ```powershell
 $env:CODE_GUARD_PYTHON = "$HOME\.local\share\code-guard\venv\Scripts\python.exe"
@@ -92,46 +226,48 @@ REPO=/path/to/repo
 "$CODE_GUARD_PYTHON" -IB "$guard" audit src --repo "$REPO" --top 10
 ```
 
-The checker applies thresholds to new code and flags worsening legacy metrics. Use --staged for the index, or --base with a verified Git reference for working-tree comparisons. The fast profile skips dependency analysis, standard checks nearby modules, and full expands the dependency graph across the repository. Choose with --mode. Check exits 0 for no blocking findings, 1 for errors and 2 for invalid arguments or configuration. Verify the checked file list.
+</details>
 
-## Compare a refactor
+## Verification
 
-```sh
-"$CODE_GUARD_PYTHON" -IB "$guard" baseline src --repo "$REPO" --format json
-# After the edit, replace the path with the snapshot printed above.
-"$CODE_GUARD_PYTHON" -IB "$guard" compare /path/to/snapshot.json --repo "$REPO" --format json
-```
+[The v0.5.0 workflow](https://github.com/ywu73/code-guard/actions/runs/52741040143) passed on Ubuntu, macOS and Windows. Windows skips POSIX-only tests. Codex installation is verified separately.
 
-Snapshots default to private temporary files. Keep them local and remove them after review. Compare reports metric changes, ambiguous matches, new or missing functions, cycles and [possible over-splitting](plugins/code-guard/references/refactor.md). These are advisory. Test behavior and measure performance separately. Static heuristics can miss dynamic imports, macro expansion and language-specific syntax. Check parser diagnostics before drawing conclusions.
+<details>
+<summary>Run the checks locally</summary>
 
-## Install in Codex
-
-Set up the parser environment as described above. The plugin bundles the engine and does not need a separate CLI install. Version 0.5.0 keeps the 0.4.0 marketplace identifier `local-code-guard`. For upgrades, see [migration and hook maintenance](plugins/code-guard/references/hooks.md) before changing the active installation. For a fresh install, run from this checkout with Codex CLI available.
+In an active Python 3.12 virtual environment, run these commands from the checkout. The last command needs Codex CLI and Bash. It tests an isolated plugin installation under a temporary CODEX_HOME.
 
 ```sh
-codex plugin marketplace add "$PWD"
-codex plugin add code-guard@local-code-guard
+python -m pip install . pytest
+python -IB verify_cli.py
+python -m pytest -q -p no:cacheprovider plugins/code-guard/tests
+bash verify.sh
 ```
 
-Keep the checkout accessible to the local marketplace. Make CODE_GUARD_PYTHON available to Codex when using a custom environment. Start a new session after installing. Avoid enabling another copy of the same plugin from a different marketplace.
+[Release checklist](RELEASING.md)
 
-| Skill | Purpose |
-|---|---|
-| `$code-guard:check` | Review changed code or explain a rule |
-| `$code-guard:audit` | Rank hotspots in a file or directory |
-| `$code-guard:refactor` | Compare a change with a complete baseline |
-| `$code-guard:doctor` | Diagnose configuration, parsers and hook paths |
-| `$code-guard:onboard` | Plan or configure adoption in a repository |
+</details>
 
-Optional Codex hooks require trust and a repository setting. Checks are off by default. The separate Git hook requires explicit installation and uses a stable interpreter and engine location. Both hook launchers require Bash on POSIX. See [hook details](plugins/code-guard/references/hooks.md), [rule reference](plugins/code-guard/references/rules-reference.md) and [policy examples](plugins/code-guard/references/policy.md). No pstack installation is required.
+## FAQ
 
-## Test
+**Will this edit my code?**
 
-```sh
-"$CODE_GUARD_PYTHON" -m pip install . pytest
-PATH="$(dirname "$CODE_GUARD_PYTHON"):$PATH" "$CODE_GUARD_PYTHON" -IB verify_cli.py
-"$CODE_GUARD_PYTHON" -m pytest -q -p no:cacheprovider plugins/code-guard/tests
-PATH="$(dirname "$CODE_GUARD_PYTHON"):$PATH" bash verify.sh
-```
+`check`, `audit` and `compare` report findings. `baseline` writes a snapshot, `init` creates configuration and hook management changes Git hooks.
 
-The final command requires Codex CLI and Bash. It installs the plugin into a temporary CODEX_HOME and tests that copy. GitHub Actions builds a wheel from the source distribution, tests both installations and runs the Python suite without Codex credentials. POSIX-only cases are skipped on Windows. See [release checks](RELEASING.md).
+**Does my code leave the machine?**
+
+The CLI analyzes files locally. Snapshots include relative paths, symbol names and metrics. Keep them private. Codex session data follows your Codex settings.
+
+**What if I renamed a function?**
+
+Matching uses file paths and qualified names. A move or rename may appear as a removal and an addition. Keep the same checkout, scope, configuration, engine and parser versions. Review `complete`, `ambiguous` and audit `parse_errors`. See [comparison details](plugins/code-guard/references/refactor.md).
+
+**Can a passing check miss a bug?**
+
+Yes. Macro expansion, dynamic imports and some Swift syntax can affect the results. Verify behavior with tests and measure performance separately.
+
+[Rule reference](plugins/code-guard/references/rules-reference.md) · [Configuration](plugins/code-guard/references/policy.md)
+
+## License
+
+[MIT](LICENSE)
