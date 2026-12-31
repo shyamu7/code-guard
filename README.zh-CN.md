@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo.svg" width="104" alt="Code Guard">
+  <img src="plugins/code-guard/assets/icon.svg" width="104" alt="Code Guard">
 </p>
 <h1 align="center">Code Guard</h1>
 <p align="center">
