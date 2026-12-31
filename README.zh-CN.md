@@ -54,9 +54,9 @@ codex plugin add code-guard@local-code-guard
 
 在项目里新开 Codex 会话，运行 `$code-guard:doctor`。Python、TypeScript 和 Java 只用标准库。Rust、Swift 和 JavaScript 需要额外的解析器，确认后由该技能在专用环境中安装。命令行 `code-guard doctor` 只做诊断。[从本地源码手动安装](INSTALL.md#manual-codex-installation)
 
-使用 **0.9.1 开发版**时，可以直接运行 `code-guard compare --base HEAD --target src`，无需事先保存快照。把基线换成 `main` 或 `HEAD~3`，还能覆盖已提交的改动。下方发布包仍为 0.8.1。
+使用 **Code Guard 0.9.1**时，可以直接运行 `code-guard compare --base HEAD --target src`，无需事先保存快照。把基线换成 `main` 或 `HEAD~3`，还能覆盖已提交的改动。
 
-开启回合检查后，开发版会对比本轮开始时的函数结构。即使在 block 模式下，拆分和复杂度转移也只提醒。手动 Git 对比显示累计变化，可能包含之前回合的修改。
+开启回合检查后，Code Guard 会对比本轮开始时的函数结构。即使在 block 模式下，拆分和复杂度转移也只提醒。手动 Git 对比显示累计变化，可能包含之前回合的修改。
 
 **改代码前**输入 `$code-guard:refactor 为 src 保存基线快照，等待我修改。` 改完后，在同一会话里让它与刚才的快照对比。
 
@@ -67,7 +67,7 @@ codex plugin add code-guard@local-code-guard
 确保可以运行 Git，激活 Python 3.12 虚拟环境，在要检查的仓库中执行。
 
 ```sh
-python -m pip install https://github.com/shyamu7/code-guard/releases/download/v0.8.1/code_guard_cli-0.8.1-py3-none-any.whl
+python -m pip install https://github.com/shyamu7/code-guard/releases/download/v0.9.1/code_guard_cli-0.9.1-py3-none-any.whl
 code-guard check
 ```
 
@@ -218,7 +218,7 @@ CLI 在本地分析。快照包含相对路径、符号和指标，可能泄露�
 
 **重构之后函数改名了怎么办？**
 
-0.9.1 开发版会在 `relocations` 中列出可能的函数迁移和改名，标明前后的文件、行号和限定名。遇到重复实现或函数体同时改动时，仍可能显示为删除和新增。请保持仓库目录、范围、配置和引擎版本一致，检查 `complete`、`ambiguous` 和审计中的 `parse_errors`，再解读指标。
+Code Guard 0.9.1 会在 `relocations` 中列出可能的函数迁移和改名，标明前后的文件、行号和限定名。遇到重复实现或函数体同时改动时，仍可能显示为删除和新增。请保持仓库目录、范围、配置和引擎版本一致，检查 `complete`、`ambiguous` 和审计中的 `parse_errors`，再解读指标。
 
 **为什么检查通过了，代码还是有 Bug？**
 

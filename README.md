@@ -52,9 +52,9 @@ codex plugin add code-guard@local-code-guard
 
 Open a new Codex session in your project and run `$code-guard:doctor`. Python, TypeScript and Java use the standard library. For Rust, Swift and JavaScript, the skill can install the pinned parsers in a dedicated environment with your approval. The CLI command `code-guard doctor` only diagnoses issues. [Manual setup for a local checkout](INSTALL.md#manual-codex-installation)
 
-With the **0.9.1 development build**, run `code-guard compare --base HEAD --target src` to review a working directory without a saved snapshot. Use a branch or ancestor such as `main` or `HEAD~3` to include committed changes. The release wheel below is still 0.8.1.
+With **Code Guard 0.9.1**, run `code-guard compare --base HEAD --target src` to review a working directory without a saved snapshot. Use a branch or ancestor such as `main` or `HEAD~3` to include committed changes.
 
-When turn checks are enabled, the development build reviews new extractions against the start of the turn. Structural findings are advisory even in block mode. A Git comparison shows cumulative changes and can include work from earlier turns.
+When turn checks are enabled, Code Guard reviews new extractions against the start of the turn. Structural findings are advisory even in block mode. A Git comparison shows cumulative changes and can include work from earlier turns.
 
 **Before editing**, ask `$code-guard:refactor Capture a baseline for src and wait.` After editing, ask the same session to compare against that baseline.
 
@@ -63,7 +63,7 @@ When turn checks are enabled, the development build reviews new extractions agai
 With Git on PATH, activate a Python 3.12 virtual environment. Run the following in the repository you want to check.
 
 ```sh
-python -m pip install https://github.com/shyamu7/code-guard/releases/download/v0.8.1/code_guard_cli-0.8.1-py3-none-any.whl
+python -m pip install https://github.com/shyamu7/code-guard/releases/download/v0.9.1/code_guard_cli-0.9.1-py3-none-any.whl
 code-guard check
 ```
 
@@ -214,7 +214,7 @@ The CLI analyzes files locally. Snapshots include relative paths, symbol names a
 
 **What if I renamed a function?**
 
-In the 0.9.1 development build, check `relocations` for likely moves and renames. Each entry shows both locations. Repeated implementations and changes to the body can still appear as removals and additions. Keep the same checkout, scope, configuration, engine and parser versions. Review `complete`, `ambiguous` and audit `parse_errors`. See [comparison details](plugins/code-guard/references/refactor.md).
+Check `relocations` for likely moves and renames. Each entry shows both locations. Repeated implementations and changes to the body can still appear as removals and additions. Keep the same checkout, scope, configuration, engine and parser versions. Review `complete`, `ambiguous` and audit `parse_errors`. See [comparison details](plugins/code-guard/references/refactor.md).
 
 **Can a passing check miss a bug?**
 

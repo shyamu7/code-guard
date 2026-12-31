@@ -34,13 +34,12 @@ def _working_files(root, include):
             yield name, path.read_bytes()
 
 
-def _analyze(path, data, config):
+def _analyze(path, source, config):
     signatures = {}
 
     def observe(analysis, source, parsed):
         signatures.update(fingerprints(analysis, source, parsed))
 
-    source = data.decode("utf-8", errors="ignore").replace("\r\n", "\n")
     return analyze_source(path, source, config, observe=observe), signatures
 
 
@@ -48,9 +47,10 @@ def _snapshot(root, scope, sources, config, cache):
     files, identities = {}, {}
     for path, data in sources:
         # One comparison, one policy. Path matters for rules and import resolution.
-        key = path, sha256(data).digest()
+        source = data.decode("utf-8", errors="ignore").replace("\r\n", "\n")
+        key = path, sha256(source.encode("utf-8")).digest()
         if key not in cache:
-            cache[key] = _analyze(path, data, config)
+            cache[key] = _analyze(path, source, config)
         files[path], signatures = cache[key]
         identities.update(signatures)
     cycles = find_import_cycles(files, set(files), config)

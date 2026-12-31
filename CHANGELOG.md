@@ -1,9 +1,9 @@
 # Changelog
 
-## Unreleased
+## [v0.9.1](https://github.com/shyamu7/code-guard/releases/tag/v0.9.1) · 2026-12-31
 
-- 0.9.1 development builds skip Python for eligible disabled Codex events and defer loading analysis modules. No extra installation is required. Recreate version-bound snapshots after upgrading.
-- Reuse parsed declarations for fingerprints and unchanged same-path analyses within one Git comparison. Add a local performance benchmark.
+- Skip Python for eligible disabled Codex events and defer loading analysis modules. No extra installation is required. Recreate version-bound snapshots after upgrading.
+- Reuse parsed declarations for fingerprints and unchanged same-path analyses within one Git comparison, including LF and CRLF checkouts. Add a local performance benchmark.
 - Avoid mistaking Python callback parameters for same-named functions and repeated arguments for a complete pass-through.
 - Use `compare --base <commit> [--target path]` for a read-only comparison with the working tree under the current policy.
 - Enabled turn checks reuse fast-check metrics to flag new extractions. Identifiers are hashed in local state. Structural warnings alone never request continuation.

@@ -1,6 +1,6 @@
 # Choose your host
 
-For Codex, follow the [GitHub marketplace setup](README.md#install-in-codex). For other hosts, use the [v0.8.1 source tree](https://github.com/shyamu7/code-guard/tree/v0.8.1) for host adapters. Install the CLI from the **same source revision**. Keep the checkout and virtual environment outside the repository being reviewed. Use Python 3.12 and Git. Use Node 24 for the adapter tests.
+For Codex, follow the [GitHub marketplace setup](README.md#install-in-codex). For other hosts, use the [v0.9.1 source tree](https://github.com/shyamu7/code-guard/tree/v0.9.1) for host adapters. Install the CLI from the **same source revision**. Keep the checkout and virtual environment outside the repository being reviewed. Use Python 3.12 and Git. Use Node 24 for the adapter tests.
 
 | Host | Setup | What happens on new errors in block mode |
 |---|---|---|

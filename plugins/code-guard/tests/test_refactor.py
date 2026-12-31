@@ -429,9 +429,10 @@ def test_comparison_parses_each_distinct_file_version_once(history, monkeypatch)
 
     path = history / "my src/old.py"
     extra = history / "untouched.py"
-    extra.write_text("def untouched(x): return x + 7\n")
+    extra.write_bytes(b"def untouched(x): return x + 7\n")
     git(history, "add", "untouched.py")
     git(history, "commit", "-qm", "second module")
+    extra.write_bytes(b"def untouched(x): return x + 7\r\n")
     path.write_text("def work(x): return x + 2\n")
     calls = Counter()
     parse = ast.parse
