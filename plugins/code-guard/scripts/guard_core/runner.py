@@ -131,6 +131,11 @@ def _index_selector(changed, mode):
 
 
 def _check_view(git_root, repo_root, scope, config, source, mode):
+    report, _ = check_with_context(git_root, repo_root, scope, config, source, mode)
+    return report
+
+
+def check_with_context(git_root, repo_root, scope, config, source, mode):
     candidate_files = _filter_supported_files(repo_root, scope.changed_files, config)
     report = GuardReport(
         mode=source, stats={"profile": mode},
@@ -138,7 +143,7 @@ def _check_view(git_root, repo_root, scope, config, source, mode):
         checked_files=candidate_files,
     )
     if not candidate_files:
-        return report
+        return report, None
 
     current_sources, current_analyses, base_analyses = _analyze_changed_files(
         repo_root, candidate_files, scope.base_ref, config, git_root
@@ -158,7 +163,7 @@ def _check_view(git_root, repo_root, scope, config, source, mode):
     _run_cross_file_checks(ctx, report.violations, mode)
     apply_policy(ctx, report)
     report.violations.sort(key=lambda v: (0 if v.severity == "error" else 1, v.file, v.line))
-    return report
+    return report, ctx
 
 
 def _resolve_check_scope(
@@ -377,6 +382,7 @@ def run_audit(
     repo_root: Path,
     target_path: str,
     config_path: Path | None = None,
+    *, observe=None,
 ) -> tuple[list[FileAnalysis], set[tuple[str, ...]], GuardConfig]:
     """Scan a directory or file to produce a refactoring baseline heatmap."""
     config = load_config(repo_root, config_path)
@@ -401,6 +407,8 @@ def run_audit(
         analysis = analyze_source(rel_path, source, config)
         if analysis is not None:
             analyses_map[rel_path] = analysis
+            if observe:
+                observe(analysis, source)
 
     cycles = find_import_cycles(analyses_map, set(analyses_map.keys()), config)
     return list(analyses_map.values()), cycles, config

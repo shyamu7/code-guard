@@ -51,8 +51,11 @@ def build_parser() -> argparse.ArgumentParser:
     baseline = sub.add_parser("baseline", help="Capture complete refactoring metrics")
     baseline.add_argument("target", nargs="?", default=".")
     baseline.add_argument("--output", help="New JSON path, defaults to a private temporary file")
-    compare = sub.add_parser("compare", help="Compare the current tree to a saved baseline")
-    compare.add_argument("snapshot")
+    compare = sub.add_parser("compare", help="Compare the current tree to a saved baseline or Git commit")
+    origin = compare.add_mutually_exclusive_group(required=True)
+    origin.add_argument("snapshot", nargs="?")
+    origin.add_argument("--base", help="Git commit, branch or tag")
+    compare.add_argument("--target", help="Repository-relative scope for --base")
     for command in (baseline, compare):
         command.add_argument("--repo", default=".")
         command.add_argument("--config")

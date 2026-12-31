@@ -52,6 +52,10 @@ codex plugin add code-guard@local-code-guard
 
 Open a new Codex session in your project and run `$code-guard:doctor`. Python, TypeScript and Java use the standard library. For Rust, Swift and JavaScript, the skill can install the pinned parsers in a dedicated environment with your approval. The CLI command `code-guard doctor` only diagnoses issues. [Manual setup for a local checkout](INSTALL.md#manual-codex-installation)
 
+With the **0.9.0 development build**, run `code-guard compare --base HEAD --target src` to review a working directory without a saved snapshot. Use a branch or ancestor such as `main` or `HEAD~3` to include committed changes. The release wheel below is still 0.8.1.
+
+When turn checks are enabled, the development build reviews new extractions against the start of the turn. Structural findings are advisory even in block mode. A Git comparison shows cumulative changes and can include work from earlier turns.
+
 **Before editing**, ask `$code-guard:refactor Capture a baseline for src and wait.` After editing, ask the same session to compare against that baseline.
 
 ### Standalone CLI
@@ -137,6 +141,8 @@ With the example policy, the exit code changes from 0 to 1. Use `--format json` 
 
 Code Guard reported five advisories. Each numbered helper triggered `mechanical-split`. The other two flagged function growth and displaced complexity. These findings invite review and never block a commit. Can you tell from a helper's name which business rule it owns?
 
+The comparison now shows the path `shipping -> step1 -> step2 -> step3`. The two structural advisories compare each shrinking function with the new helpers it reaches in the same file. Unrelated additions do not count. [How Code Guard estimates calls and handles ambiguity](plugins/code-guard/references/refactor.md)
+
 <details>
 <summary>Reproduce the comparison</summary>
 
@@ -206,7 +212,7 @@ The CLI analyzes files locally. Snapshots include relative paths, symbol names a
 
 **What if I renamed a function?**
 
-Matching uses file paths and qualified names. A move or rename may appear as a removal and an addition. Keep the same checkout, scope, configuration, engine and parser versions. Review `complete`, `ambiguous` and audit `parse_errors`. See [comparison details](plugins/code-guard/references/refactor.md).
+In the 0.9.0 development build, check `relocations` for likely moves and renames. Each entry shows both locations. Repeated implementations and changes to the body can still appear as removals and additions. Keep the same checkout, scope, configuration, engine and parser versions. Review `complete`, `ambiguous` and audit `parse_errors`. See [comparison details](plugins/code-guard/references/refactor.md).
 
 **Can a passing check miss a bug?**
 

@@ -22,7 +22,7 @@ def _entries(repo):
             yield name, oid
 
 
-def _write_batch(repo, dest, batch):
+def read_blobs(repo, batch):
     data = subprocess.check_output(
         ["git", "cat-file", "--batch"], cwd=repo,
         input=b"".join(oid + b"\n" for _, oid in batch),
@@ -31,13 +31,18 @@ def _write_batch(repo, dest, batch):
     for name, oid in batch:
         identity, kind, size = stream.readline().split()
         if identity != oid or kind != b"blob":
-            raise ValueError("无法读取暂存内容")
+            raise ValueError("无法读取 Git 对象内容")
+        yield name, stream.read(int(size))
+        if stream.read(1) != b"\n":
+            raise ValueError("Git 对象内容不完整")
+
+
+def _write_batch(repo, dest, batch):
+    for name, content in read_blobs(repo, batch):
         path = dest / name
         path.resolve().relative_to(dest.resolve())
         path.parent.mkdir(exist_ok=True, parents=True)
-        path.write_bytes(stream.read(int(size)))
-        if stream.read(1) != b"\n":
-            raise ValueError("暂存内容不完整")
+        path.write_bytes(content)
 
 
 def populate(repo, dest, include):

@@ -54,9 +54,14 @@ def parse_brace_functions(tokens: list[Token], language: str) -> list[FunctionMe
     """Extract functions/methods and compute accurate structural metrics from tokens."""
     code = [tok for tok in tokens if tok.kind != "COMMENT"]
     pairs = build_pair_map(code)
+    return measure_parsed_functions(code, pairs, function_ranges(code, pairs, language), language)
+
+
+def function_ranges(code, pairs, language):
+    """Share the same body boundaries between metrics and direct call analysis."""
     state = _ParseState(code=code, pairs=pairs, language=language, out=[], seen_bodies=set())
     _walk_scope(state, 0, len(code), [], "module")
-    return measure_parsed_functions(code, pairs, state.out, language)
+    return state.out
 
 
 def build_pair_map(code: list[Token]) -> dict[int, int]:

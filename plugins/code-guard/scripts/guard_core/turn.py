@@ -14,7 +14,8 @@ from . import __version__ as VERSION
 from .config import load_config
 from .doctor import git, local_setting
 from .git_diff import collect_diff_scope
-from .runner import _check_view, _filter_supported_files
+from .runner import check_with_context, _filter_supported_files
+from .turn_review import review_turn, valid_metrics
 
 
 def digest(value):
@@ -45,15 +46,15 @@ def _snapshot(root, base, previous):
     stamp = _fingerprint(root, files, base, config)
     if previous.get("stamp") == stamp:
         return previous, []
-    report = _check_view(root, root, scope, config, "diff", "fast")
+    report, ctx = check_with_context(root, root, scope, config, "diff", "fast")
+    metrics, fresh = review_turn(ctx, previous)
     counts = Counter()
-    fresh = []
     for hit in report.violations:
         key = digest((hit.file, hit.rule, hit.severity, hit.symbol, hit.message))
         counts[key] += 1
         if counts[key] > previous.get("counts", {}).get(key, 0):
             fresh.append(hit)
-    return dict(base=base, stamp=stamp, counts=counts), fresh
+    return dict(base=base, stamp=stamp, counts=counts, metrics=metrics), fresh
 
 
 def _store(path, data):
@@ -73,6 +74,8 @@ def _feedback(host, mode, fresh):
     errors = sum(hit.severity == "error" for hit in fresh)
     rules = ", ".join(sorted({hit.rule for hit in fresh})[:5])
     note = f"Code Guard 本轮新增 {errors} 项错误，{len(fresh)-errors} 项提醒（{rules}）。"
+    if any(hit.rule in {"fragmentation-growth", "complexity-displacement"} for hit in fresh):
+        note += "请复核本轮拆分的调用链。可用 code-guard compare --base HEAD 查看累计变化，避免仅为降低指标反复拆分或合并。"
     if host in CONTINUATION_HOSTS and mode == "block" and errors:
         return {"decision": "block", "reason": note + (
             "请用 code-guard check 复核。仅在原任务授权范围内修复，"
@@ -107,6 +110,7 @@ def _valid_state(data):
         return False
     base = data.get("base")
     return (isinstance(base, str) and len(base) in (40, 64)
+            and valid_metrics(data.get("metrics"))
             and all(c in "0123456789abcdef" for c in base)
             and all(type(n) is int and n >= 0 for n in data["counts"].values()))
 
@@ -129,7 +133,7 @@ def _turn(root, path, phase, mode, host):
     previous = _pending(path)
     if phase == "start":
         path.unlink(missing_ok=True)
-        snapshot, _ = _snapshot(root, _head(root), previous)
+        snapshot, _ = _snapshot(root, _head(root), dict(previous, pending=False))
         _store(path, dict(snapshot, pending=True))
         return {}
     if not previous.get("pending"):

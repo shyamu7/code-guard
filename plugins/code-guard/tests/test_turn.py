@@ -138,3 +138,91 @@ def test_bad_setting_invalidates_the_pending_turn(project):
     set_mode(project, "warn")
     (project / "src.py").write_text(BAD)
     assert not event(project, "end")
+
+
+ORIGINAL = """def private_price(x):
+    if x > 10: return 1
+    if x > 5: return 2
+    return 3
+"""
+EXTRACTED = """def private_price(x): return 1 if x > 10 else discount(x)
+def discount(x): return 2 if x > 5 else 3
+"""
+
+
+@pytest.mark.parametrize("tracked", [True, False])
+def test_turn_structure_is_advisory_and_private(project, tracked):
+    set_mode(project, "block")
+    path = project / "private_name.py"
+    path.write_text(ORIGINAL)
+    if tracked:
+        subprocess.run(["git", "add", "."], cwd=project, check=True)
+        subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.org",
+                        "commit", "-qm", "seed"], cwd=project, check=True)
+    args = dict(host="codex", native=True)
+    assert not event(project, "UserPromptSubmit", **args)
+    path.write_text(EXTRACTED)
+    result = event(project, "Stop", **args)
+    assert set(result) == {"systemMessage"}
+    assert "complexity-displacement" in result["systemMessage"]
+    state, = (project.parent / "state/turns").glob("*.json")
+    assert not any(value in state.read_text() for value in ("private_name", "private_price", "discount"))
+    assert not event(project, "Stop", **args)
+    assert not event(project, "UserPromptSubmit", **args)
+    path.write_text("\n" + EXTRACTED)
+    assert not event(project, "Stop", **args)
+
+
+def test_turn_uses_dirty_start_and_preserves_block(project):
+    set_mode(project, "block")
+    path = project / "calc.py"
+    path.write_text(ORIGINAL)
+    event(project, "start", "codex")
+    path.write_text(EXTRACTED + BAD)
+    result = event(project, "end", "codex")
+    assert result["decision"] == "block"
+    assert "complexity-displacement" in result["reason"] and "param-count" in result["reason"]
+
+
+def test_invalid_metrics_do_not_survive(project):
+    set_mode(project, "warn")
+    event(project, "start")
+    state, = (project.parent / "state/turns").glob("*.json")
+    data = json.loads(state.read_text())
+    data["metrics"] = {"invalid": {"entry": [1]}}
+    state.write_text(json.dumps(data))
+    event(project, "end", status=2)
+    assert not state.exists()
+
+
+def test_dirty_tracked_file_compares_with_turn_start(project):
+    set_mode(project, "warn")
+    path = project / "work.py"
+    path.write_text("def private_price(x): return x\n")
+    subprocess.run(["git", "add", "."], cwd=project, check=True)
+    subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.org",
+                    "commit", "-qm", "seed"], cwd=project, check=True)
+    path.write_text(ORIGINAL)
+    event(project, "start")
+    path.write_text(EXTRACTED)
+    assert "complexity-displacement" in event(project, "end")["systemMessage"]
+    path.write_text(ORIGINAL)
+    event(project, "start")
+    path.write_text(EXTRACTED)
+    event(project, "cancel")
+    assert not event(project, "end")
+
+
+def test_fragmentation_alone_in_block_mode(project):
+    set_mode(project, "block")
+    path = project / "work.py"
+    path.write_text(ORIGINAL)
+    event(project, "start", "codex")
+    path.write_text("""def private_price(x): return prepare(x)
+def prepare(x): return normalize(x)
+def normalize(x): return calculate(x)
+def calculate(x): return x
+""")
+    result = event(project, "end", "codex")
+    assert set(result) == {"systemMessage"}
+    assert "fragmentation-growth" in result["systemMessage"]

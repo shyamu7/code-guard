@@ -6,6 +6,9 @@ import json
 from pathlib import Path
 import re
 
+from .git_compare import git_snapshots
+from .relocations import match_relocations
+from .split_review import split_warnings
 from .snapshot import METRICS, capture, read_snapshot, save
 
 MECHANICAL = re.compile(r"(?:.*?[_-])?(?:step|part|phase|chunk|helper)_?\d+$", re.I)
@@ -101,18 +104,14 @@ def compare(root, saved, current):
         raise ValueError("Configuration changed. Capture a comparable baseline first.")
     before, after = summary(saved), summary(current)
     added, removed, changed, ambiguous = _changes(saved, current)
+    relocations, added, removed = match_relocations(saved, current, added, removed)
     warnings = _helper_warnings(root, added)
-    has_reduction = any(c["delta"].get("ncss", 0) < 0 or c["delta"].get("cyclomatic", 0) < 0
-                        for c in changed)
-    if has_reduction and after["functions"] - before["functions"] >= 3:
-        warnings.append(dict(rule="fragmentation-growth", count=len(added)))
-    if (added and after["maxima"]["cyclomatic"] < before["maxima"]["cyclomatic"]
-            and after["decisions"] >= before["decisions"]):
-        warnings.append(dict(rule="complexity-displacement"))
+    incomplete = set(saved["incomplete"]) | set(current["incomplete"])
+    warnings.extend(split_warnings(root, current, added, changed, incomplete))
     diff = _inventory(saved, current)
     return dict(complete=not (before["incomplete"] or after["incomplete"]),
                 scope=current["scope"], before=before, after=after, added=added, removed=removed,
-                changed=changed, ambiguous=ambiguous, warnings=warnings, **diff)
+                relocations=relocations, changed=changed, ambiguous=ambiguous, warnings=warnings, **diff)
 
 
 def _inventory(saved, current):
@@ -130,6 +129,10 @@ def _describe(item):
         return " <-> ".join(item)
     if isinstance(item, str):
         return item
+    if "kind" in item:
+        a, b = item["before"], item["after"]
+        return (f"{item['kind']}  {a['file']}:{a['line']} {a['name']} -> "
+                f"{b['file']}:{b['line']} {b['name']}")
     file = item.get("file", "")
     line = item.get("line", item.get("start_line", ""))
     name = item.get("qualname", item.get("name", ""))
@@ -138,6 +141,11 @@ def _describe(item):
         details = ", ".join(f"{k} {v:+d}" for k, v in item["delta"].items())
     elif "rule" in item:
         details = item["rule"]
+        if "chain" in item:
+            details += (f"  {' -> '.join(item['chain'])} "
+                        f"({item['count']} helpers, {len(item['single_caller'])} with one local caller, "
+                        f"peak {item['peak_before']} -> {item['peak_after']}, "
+                        f"decisions {item['decisions_before']} -> {item['decisions_after']})")
     elif "cyclomatic" in item:
         details = f"CC {item['cyclomatic']}, cognitive {item['cognitive']}, nesting {item['max_nesting']}"
     else:
@@ -153,12 +161,14 @@ def _render(report):
                  f"Incomplete: {info['incomplete']}", "Review first:"]
         return "\n".join(lines + [_describe(row) for row in report["hotspots"]])
     lines = [f"Scope: {report['scope']} | parse complete: {report['complete']}"]
+    if "base_commit" in report:
+        lines.append(f"Base: {report['base_commit']}")
     for key in ("files", "functions", "lines", "over_limit", "decisions", "cycles", "incomplete"):
         lines.append(f"{key}: {report['before'][key]} -> {report['after'][key]}")
     for key, value in report["before"]["maxima"].items():
         label = key.removeprefix("max_").replace("_", " ")
         lines.append(f"max {label}: {value} -> {report['after']['maxima'][key]}")
-    for key in ("added_files", "removed_files", "changed_files", "added", "removed", "changed",
+    for key in ("added_files", "removed_files", "changed_files", "relocations", "added", "removed", "changed",
                 "ambiguous", "added_cycles", "removed_cycles", "warnings"):
         lines.append(f"{key}: {len(report[key])}")
         lines.extend("  " + _describe(item) for item in report[key][:10])
@@ -172,7 +182,12 @@ def run(args):
         snapshot = capture(root, args.target, config_path)
         result = dict(snapshot=save(snapshot, args.output), summary=summary(snapshot),
                       hotspots=snapshot["functions"][:10])
+    elif args.base is not None:
+        commit, before, after = git_snapshots(root, args.base, args.target, config_path)
+        result = dict(compare(root, before, after), base_commit=commit)
     else:
+        if args.target is not None:
+            raise ValueError("--target requires --base")
         saved = read_snapshot(args.snapshot, root)
         result = compare(root, saved, capture(root, saved["scope"], config_path))
     print(json.dumps(result, ensure_ascii=False, indent=2) if args.format == "json" else _render(result))

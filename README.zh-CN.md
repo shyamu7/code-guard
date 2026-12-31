@@ -54,6 +54,10 @@ codex plugin add code-guard@local-code-guard
 
 在项目里新开 Codex 会话，运行 `$code-guard:doctor`。Python、TypeScript 和 Java 只用标准库。Rust、Swift 和 JavaScript 需要额外的解析器，确认后由该技能在专用环境中安装。命令行 `code-guard doctor` 只做诊断。[从本地源码手动安装](INSTALL.md#manual-codex-installation)
 
+使用 **0.9.0 开发版**时，可以直接运行 `code-guard compare --base HEAD --target src`，无需事先保存快照。把基线换成 `main` 或 `HEAD~3`，还能覆盖已提交的改动。下方发布包仍为 0.8.1。
+
+开启回合检查后，开发版会对比本轮开始时的函数结构。即使在 block 模式下，拆分和复杂度转移也只提醒。手动 Git 对比显示累计变化，可能包含之前回合的修改。
+
 **改代码前**输入 `$code-guard:refactor 为 src 保存基线快照，等待我修改。` 改完后，在同一会话里让它与刚才的快照对比。
 
 <a id="standalone-cli"></a>
@@ -141,6 +145,8 @@ code-guard check --files src/main.rs
 
 Code Guard 在这次对比中给出 5 条提醒。三个编号函数各触发一次 `mechanical-split`，另外两条指出函数数量增加、复杂度发生转移。它们不会拦截提交。评审时值得问一句，**新函数的名字能告诉我该去哪里改规则吗？**
 
+对比报告会显示调用路径 `shipping -> step1 -> step2 -> step3`。判断函数拆分和复杂度转移时，Code Guard 只统计每个缩短或复杂度下降的函数，以及它通过同文件调用链到达的新增函数。无关的新增函数不计入。[调用关系判断及局限](plugins/code-guard/references/refactor.md)
+
 <details>
 <summary>展开实测代码，自己跑一次对比</summary>
 
@@ -210,7 +216,7 @@ CLI 在本地分析。快照包含相对路径、符号和指标，可能泄露�
 
 **重构之后函数改名了怎么办？**
 
-对比按文件和限定名匹配。改名或移动可能显示为删除和新增。请保持仓库目录、范围、配置和引擎版本一致，检查 `complete`、`ambiguous` 和审计中的 `parse_errors`，再解读指标。
+0.9.0 开发版会在 `relocations` 中列出可能的函数迁移和改名，标明前后的文件、行号和限定名。遇到重复实现或函数体同时改动时，仍可能显示为删除和新增。请保持仓库目录、范围、配置和引擎版本一致，检查 `complete`、`ambiguous` 和审计中的 `parse_errors`，再解读指标。
 
 **为什么检查通过了，代码还是有 Bug？**
 

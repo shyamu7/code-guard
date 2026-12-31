@@ -11,6 +11,7 @@ from tempfile import NamedTemporaryFile
 from . import __version__ as VERSION
 from .policy import effective
 from .runner import run_audit
+from .relocations import fingerprints
 
 METRICS = {
     "cyclomatic": "cyclomatic_max", "cognitive": "cognitive_max",
@@ -23,9 +24,12 @@ def _digest(data):
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
 
 
-def _record(file, fn, thresholds):
+def _record(file, fn, thresholds, identities):
     row = asdict(fn)
     row["file"] = file
+    fingerprint = identities.get((file, fn.name, fn.start_line))
+    if fingerprint:
+        row["fingerprint"] = fingerprint
     row["over"] = [k for k, limit in METRICS.items() if row[k] > getattr(thresholds, limit)]
     return row
 
@@ -40,16 +44,25 @@ def capture(root, target, config_path=None):
     relative = location.relative_to(root).as_posix()
     if not location.exists():
         raise ValueError("Target does not exist")
-    files, cycles, config = run_audit(root, relative, config_path)
+    identities = {}
+
+    def observe(analysis, source):
+        identities.update(fingerprints(analysis, source))
+
+    files, cycles, config = run_audit(root, relative, config_path, observe=observe)
     if not files:
         raise ValueError("No supported files in scope")
+    return summarize_files(root, relative, files, cycles, config, identities)
+
+
+def summarize_files(root, relative, files, cycles, config, identities):
     functions, sizes, incomplete = [], {}, []
     for analysis in files:
         limits = effective(config, analysis.language).thresholds
         if analysis.parse_error:
             incomplete.append(analysis.path)
         sizes[analysis.path] = analysis.total_lines
-        functions.extend(_record(analysis.path, fn, limits) for fn in analysis.functions)
+        functions.extend(_record(analysis.path, fn, limits, identities) for fn in analysis.functions)
     return {
         "schema": 1, "engine": VERSION, "scope": relative,
         "root_id": _digest(str(root)), "policy_id": _digest(asdict(config)),
@@ -78,6 +91,7 @@ def _valid_row(row, files):
             and row["file"] in files and isinstance(row.get("name"), str)
             and isinstance(row.get("qualname"), str)
             and all(type(row.get(k)) is int for k in (*METRICS, "start_line", "end_line"))
+            and isinstance(row.get("fingerprint", ""), str)
             and isinstance(row.get("over"), list)
             and all(k in METRICS for k in row["over"]))
 

@@ -88,7 +88,7 @@ def test_split_advice_and_regression(tmp_path):
     cli(tmp_path, "baseline", "--output", out)
     path.write_text("""def work(a,b,c): return step1(a,b,c)
 def step1(a,b,c): return step2(a,b,c)
-def step2(a,b,c): return service(a,b,c)
+def step2(a,b,c): return decide(a,b,c)
 def decide(a,b,c): return a
 """)
     report = cli(tmp_path, "compare", out)
@@ -133,3 +133,265 @@ def test_cycle_and_file_inventory(tmp_path):
     result = cli(tmp_path, "compare", out)
     assert result["added_cycles"] == [["a.js", "b.js"]]
     assert result["added_files"] == ["b.js"]
+
+
+@pytest.mark.parametrize("other", ["work.py", "other.py"])
+def test_unrelated_additions_do_not_explain_a_reduction(tmp_path, other):
+    path = tmp_path / "work.py"
+    path.write_text("def work(x):\n    if x: return 1\n    return 0\n")
+    out = tmp_path / "before.json"
+    cli(tmp_path, "baseline", "--output", out)
+    path.write_text('def work(x): return "parse(x)"  # parse(x)\n')
+    with (tmp_path / other).open("a") as stream:
+        for name in ("parse", "load", "save"):
+            stream.write(f"def {name}(x): return 1 if x else 0\n")
+    report = cli(tmp_path, "compare", out)
+    assert not report["warnings"]
+
+
+@pytest.mark.parametrize("suffix,template", [
+    ("rs", "fn NAME(x: bool) { BODY }"),
+    ("swift", "func NAME(_ x: Bool) { BODY }"),
+    ("java", "void NAME(boolean x) { BODY }"),
+    ("ts", "function NAME(x: boolean) { BODY }"),
+    ("js", "function NAME(x) { BODY }"),
+])
+def test_connected_helpers_in_brace_languages(tmp_path, suffix, template):
+    def write(rows):
+        source = "\n".join(template.replace("NAME", name).replace("BODY", body)
+                           for name, body in rows)
+        if suffix == "java":
+            source = "class A {\n" + source + "\n}"
+        (tmp_path / f"A.{suffix}").write_text(source)
+
+    out = tmp_path / "before.json"
+    write([("work", "if (x) { return; }")])
+    cli(tmp_path, "baseline", "--output", out)
+    write([("work", "parse(x);"), ("parse", "load(x);"), ("load", "save(x);"),
+           ("save", "parse(x);"), ("other", "load(x); load(x);")])
+    report = cli(tmp_path, "compare", out)
+    assert report["complete"]
+    warning, = [w for w in report["warnings"] if w["rule"] == "fragmentation-growth"]
+    assert [n.split(".")[-1] for n in warning["chain"]] == ["work", "parse", "load", "save"]
+    assert warning["single_caller"] == [warning["chain"][-1]]
+
+
+def test_independent_extractions_in_one_file(tmp_path):
+    path = tmp_path / "pool.py"
+    path.write_text("""class Pool:
+    def setup(self, x):
+        if x: return 1
+        return 0
+def experiment(x):
+    if x: return 1
+    return 0
+""")
+    out = tmp_path / "before.json"
+    cli(tmp_path, "baseline", "--output", out)
+    path.write_text("""class Pool:
+    def setup(self, x): return resolve(x)
+def resolve(x): return scope(x)
+def scope(x): return x
+def experiment(x): return contrast(x)
+def contrast(x): return x
+""")
+    result = cli(tmp_path, "compare", out)
+    assert not any(w["rule"] == "fragmentation-growth" for w in result["warnings"])
+
+
+def test_local_displacement_even_with_unrelated_peak(tmp_path):
+    path = tmp_path / "work.py"
+    noise = "def unchanged(x): return 1 if x else 2 if x else 3 if x else 4\n"
+    path.write_text(noise + "def work(x): return 1 if x else 2 if x else 3\n")
+    out = tmp_path / "before.json"
+    cli(tmp_path, "baseline", "--output", out)
+    path.write_text(noise + """def work(x): return 1 if x else decide(x)
+def decide(x): return 2 if x else 3
+""")
+    warning, = cli(tmp_path, "compare", out)["warnings"]
+    assert warning["rule"] == "complexity-displacement"
+    assert warning["chain"] == ["work", "decide"]
+    assert (warning["peak_before"], warning["peak_after"]) == (3, 2)
+    assert warning["decisions_before"] == warning["decisions_after"] == 2
+
+
+@pytest.mark.parametrize("suffix,original,updated", [
+    ("rs", """impl Search {
+    fn run(&self) { if true { return; } }
+}""", """impl Search {
+    fn run(&self) { self.expand(); }
+    fn expand(&self) { self.moves(); self.accept(); }
+    fn moves(&self) {}
+    fn accept(&self) {}
+    fn preview(&self) { self.moves(); }
+}"""),
+    ("swift", """class Search {
+    func run() { if true { return } }
+}""", """class Search {
+    func run() { expand() }
+    func expand() { moves(); accept(); accept() }
+    func moves() {}
+    func accept() {}
+    func preview() { moves() }
+}"""),
+])
+def test_shared_method_and_repeated_calls(tmp_path, suffix, original, updated):
+    path = tmp_path / f"search.{suffix}"
+    path.write_text(original)
+    out = tmp_path / "before.json"
+    cli(tmp_path, "baseline", "--output", out)
+    path.write_text(updated)
+    report = cli(tmp_path, "compare", out)
+    warning, = [w for w in report["warnings"] if w["rule"] == "fragmentation-growth"]
+    assert warning["count"] == 3
+    assert set(warning["single_caller"]) == {"Search.accept", "Search.expand"}
+
+
+def test_javascript_callback_is_not_a_direct_call(tmp_path):
+    path = tmp_path / "reader.js"
+    path.write_text("function read(x) { if (x) return 1; return 0; }")
+    out = tmp_path / "before.json"
+    cli(tmp_path, "baseline", "--output", out)
+    path.write_text("""function read(x) { return () => parse(x); }
+function parse(x) { return clean(x); }
+function clean(x) { return format(x); }
+function format(x) { return x; }
+""")
+    result = cli(tmp_path, "compare", out)
+    assert not any(w["rule"] == "fragmentation-growth" for w in result["warnings"])
+
+
+def test_ambiguous_helper_is_not_resolved(tmp_path):
+    path = tmp_path / "work.py"
+    path.write_text("def work(x): return 1 if x else 0\n")
+    out = tmp_path / "before.json"
+    cli(tmp_path, "baseline", "--output", out)
+    path.write_text("""def work(x): return parse(x)
+def parse(x): return load(x)
+def parse(x): return save(x)
+def load(x): return save(x)
+def save(x): return x
+""")
+    assert not any(w["rule"] == "fragmentation-growth"
+                   for w in cli(tmp_path, "compare", out)["warnings"])
+
+
+def git(root, *args):
+    return subprocess.check_output(["git", "-c", "user.name=Test", "-c",
+                                    "user.email=test@example.org", *args], cwd=root).strip()
+
+
+@pytest.fixture
+def history(tmp_path, monkeypatch):
+    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(tmp_path / "empty-config"))
+    git(tmp_path, "init", "-q", "-b", "main")
+    source = tmp_path / "my src"
+    source.mkdir()
+    (source / "old.py").write_text("def work(x): return 1 if x else 2 if x else 0\n")
+    (tmp_path / ".gitignore").write_text("ignored.py\n")
+    git(tmp_path, "add", ".")
+    git(tmp_path, "commit", "-qm", "original")
+    return tmp_path
+
+
+def test_git_comparison_respects_scope_and_index(history):
+    path = history / "my src/old.py"
+    path.write_text("def work(x): return 0\n")
+    git(history, "add", ".")
+    path.write_text("def work(x): return 1 if x else more(x)\ndef more(x): return 2 if x else 0\n")
+    (path.parent / "added.py").write_text("x = 1")
+    (path.parent / "ignored.py").write_text("x = 2")
+    (history / "outside.py").write_text("x = 3")
+    index = git(history, "write-tree")
+    report = cli(history, "compare", "--base", "main", "--target", "my src")
+    assert report["base_commit"] == git(history, "rev-parse", "HEAD").decode()
+    assert report["added_files"] == ["my src/added.py"]
+    assert report["warnings"][0]["rule"] == "complexity-displacement"
+    assert git(history, "write-tree") == index
+
+
+def test_git_comparison_of_deleted_scope_and_ancestor(history):
+    git(history, "rm", "-q", "my src/old.py")
+    git(history, "commit", "-qm", "remove")
+    result = cli(history, "compare", "--base", "HEAD~1", "--target", "my src")
+    assert result["removed_files"] == ["my src/old.py"]
+    assert result["after"]["files"] == 0
+    (history / "new.py").write_text("x = 1")
+    assert cli(history, "compare", "--base", "HEAD")["added_files"] == ["new.py"]
+
+
+@pytest.mark.parametrize("args", [
+    ["--base", "no-such-ref"], ["--base", "HEAD", "--target", "../"],
+    ["--base", "HEAD", "--target", "missing"], ["snapshot", "--base", "HEAD"],
+    ["snapshot", "--target", "src"], [],
+])
+def test_invalid_git_comparison(history, args):
+    cli(history, "compare", *args, status=2)
+
+
+@pytest.mark.parametrize("suffix,template", [
+    ("py", "def price(x): return x * 17"),
+    ("ts", "function price(x: number) { return x * 17; }"),
+    ("java", "class Order { int price(int x) { return x * 17; } }"),
+    ("rs", "fn price(x: i32) -> i32 { x * 17 }"),
+    ("swift", "func price(_ x: Int) -> Int { return x * 17 }"),
+    ("js", "function price(x) { return x * 17; }"),
+    ("js", "const price = x => x * 17;"),
+])
+def test_move_and_rename(tmp_path, suffix, template):
+    old = tmp_path / f"old.{suffix}"
+    old.write_text(template)
+    snapshot = tmp_path / "before.json"
+    cli(tmp_path, "baseline", "--output", snapshot)
+    new = old.rename(tmp_path / f"new.{suffix}")
+    new.write_text("\n" + template.replace("price", "step1"))
+    report = cli(tmp_path, "compare", snapshot)
+    match, = report["relocations"]
+    assert match["kind"] == "moved-and-renamed"
+    assert match["before"]["file"] == old.name and match["before"]["line"] == 1
+    assert match["after"]["file"] == new.name and match["after"]["line"] == 2
+    assert match["after"]["name"].endswith("step1")
+    assert not report["added"] and not report["removed"] and not report["warnings"]
+
+
+def test_git_move_then_rename(history):
+    path = history / "my src/old.py"
+    moved = path.rename(history / "new.py")
+    report = cli(history, "compare", "--base", "HEAD")
+    assert report["relocations"][0]["kind"] == "moved"
+    assert report["removed_files"] == ["my src/old.py"] and report["added_files"] == ["new.py"]
+    moved.rename(path)
+    path.write_text(path.read_text().replace("work", "evaluate"))
+    result = cli(history, "compare", "--base", "HEAD")
+    assert result["relocations"][0]["kind"] == "renamed"
+    text = subprocess.check_output([sys.executable, "-IB", CLI, "compare", "--base", "HEAD"],
+                                   cwd=history, text=True)
+    assert "renamed  my src/old.py:1 work -> my src/old.py:1 evaluate" in text
+
+
+@pytest.mark.parametrize("case", ["duplicate", "copy", "literal", "incomplete", "legacy", "overload"])
+def test_uncertain_moves_keep_inventory(tmp_path, case):
+    source = "def price(x): return x + 'PRIVATE_LITERAL'\n"
+    old = tmp_path / "old.py"
+    old.write_text(source + ("def price(x): return x * 2\n" if case == "overload" else ""))
+    if case == "duplicate":
+        (tmp_path / "existing.py").write_text(source.replace("price", "other"))
+    snapshot = tmp_path / "baseline.json"
+    cli(tmp_path, "baseline", "--output", snapshot)
+    assert "PRIVATE_LITERAL" not in snapshot.read_text()
+    if case == "legacy":
+        data = json.loads(snapshot.read_text())
+        data["functions"][0].pop("fingerprint")
+        snapshot.write_text(json.dumps(data))
+    if case != "copy":
+        old.unlink()
+    if case == "incomplete":
+        (tmp_path / "bad.py").write_text("def broken(")
+    if case == "literal":
+        source = source.replace("PRIVATE_LITERAL", "DIFFERENT")
+    (tmp_path / "new.py").write_text(source.replace("price", "cost"))
+    report = cli(tmp_path, "compare", snapshot)
+    assert not report["relocations"] and report["added"]
+    assert bool(report["removed"]) == (case != "copy")
