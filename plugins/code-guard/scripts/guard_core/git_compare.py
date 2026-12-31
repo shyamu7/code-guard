@@ -1,4 +1,5 @@
 """Compare regular Git blobs with working files under one effective policy."""
+from hashlib import sha256
 from itertools import batched
 from pathlib import Path
 import subprocess
@@ -33,12 +34,25 @@ def _working_files(root, include):
             yield name, path.read_bytes()
 
 
-def _snapshot(root, scope, sources, config):
+def _analyze(path, data, config):
+    signatures = {}
+
+    def observe(analysis, source, parsed):
+        signatures.update(fingerprints(analysis, source, parsed))
+
+    source = data.decode("utf-8", errors="ignore").replace("\r\n", "\n")
+    return analyze_source(path, source, config, observe=observe), signatures
+
+
+def _snapshot(root, scope, sources, config, cache):
     files, identities = {}, {}
     for path, data in sources:
-        source = data.decode("utf-8", errors="ignore").replace("\r\n", "\n")
-        files[path] = analyze_source(path, source, config)
-        identities.update(fingerprints(files[path], source))
+        # One comparison, one policy. Path matters for rules and import resolution.
+        key = path, sha256(data).digest()
+        if key not in cache:
+            cache[key] = _analyze(path, data, config)
+        files[path], signatures = cache[key]
+        identities.update(signatures)
     cycles = find_import_cycles(files, set(files), config)
     return summarize_files(root, scope, files.values(), cycles, config, identities)
 
@@ -57,8 +71,9 @@ def git_snapshots(root, ref, target, config_path):
 
     entries = (entry for entry in _entries(root, commit) if include(entry[0]))
     blobs = (blob for batch in batched(entries, 64) for blob in read_blobs(root, batch))
-    before = _snapshot(root, scope.as_posix(), blobs, config)
-    after = _snapshot(root, scope.as_posix(), _working_files(root, include), config)
+    cache = {}
+    before = _snapshot(root, scope.as_posix(), blobs, config, cache)
+    after = _snapshot(root, scope.as_posix(), _working_files(root, include), config, cache)
     if not before["files"] and not after["files"]:
         raise ValueError("No supported files in either revision")
     return commit, before, after

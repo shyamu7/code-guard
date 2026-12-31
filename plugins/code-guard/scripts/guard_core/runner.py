@@ -8,9 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from .analyzer_brace import analyze_brace_language
-from .analyzer_tree import FUNCTIONS, analyze_tree
-from .analyzer_python import analyze_python
+from .analyzer_tree import FUNCTIONS, TreePolicy, analyze_tree
 from .common_checks import (
     check_diff_size,
     check_escape_hatches,
@@ -73,24 +71,25 @@ def _matches_any(rel_path: str, patterns: tuple[str, ...]) -> bool:
 
 
 def analyze_source(
-    rel_path: str, source: str, config: GuardConfig
+    rel_path: str, source: str, config: GuardConfig, *, observe=None
 ) -> FileAnalysis | None:
     """Dispatch static analysis to the appropriate language analyzer."""
     language = detect_language(rel_path)
     if language is None:
         return None
     config = effective(config, language)
-    allow_debug = _matches_any(rel_path, config.allow_debug_globs) or _matches_any(
-        rel_path, config.test_globs
-    )
+    test_file = _matches_any(rel_path, config.test_globs)
+    allow_debug = test_file or _matches_any(rel_path, config.allow_debug_globs)
     if language in FUNCTIONS:
-        return analyze_tree(rel_path, source, language, allow_debug,
-                            test_file=_matches_any(rel_path, config.test_globs), overrides=config.rules)
+        policy = TreePolicy(allow_debug, test_file, config.rules)
+        return analyze_tree(rel_path, source, language, policy, observe=observe)
     allow_debug = allow_debug and "debug-residue" not in config.rules
     if language == "python":
-        return analyze_python(rel_path, source, config, allow_debug=allow_debug)
+        from .analyzer_python import analyze_python
+        return analyze_python(rel_path, source, config, allow_debug=allow_debug, observe=observe)
+    from .analyzer_brace import analyze_brace_language
     return analyze_brace_language(
-        rel_path, source, language, config, allow_debug=allow_debug
+        rel_path, source, language, config, allow_debug=allow_debug, observe=observe
     )
 
 
@@ -404,11 +403,9 @@ def run_audit(
     analyses_map: dict[str, FileAnalysis] = {}
     for rel_path in sorted(files):
         source = (repo_root / rel_path).read_text(encoding="utf-8", errors="ignore")
-        analysis = analyze_source(rel_path, source, config)
+        analysis = analyze_source(rel_path, source, config, observe=observe)
         if analysis is not None:
             analyses_map[rel_path] = analysis
-            if observe:
-                observe(analysis, source)
 
     cycles = find_import_cycles(analyses_map, set(analyses_map.keys()), config)
     return list(analyses_map.values()), cycles, config

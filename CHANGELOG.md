@@ -2,7 +2,10 @@
 
 ## Unreleased
 
-- Prepare 0.9.0. Use `compare --base <commit> [--target path]` for a read-only comparison with the working tree under the current policy.
+- 0.9.1 development builds skip Python for eligible disabled Codex events and defer loading analysis modules. No extra installation is required. Recreate version-bound snapshots after upgrading.
+- Reuse parsed declarations for fingerprints and unchanged same-path analyses within one Git comparison. Add a local performance benchmark.
+- Avoid mistaking Python callback parameters for same-named functions and repeated arguments for a complete pass-through.
+- Use `compare --base <commit> [--target path]` for a read-only comparison with the working tree under the current policy.
 - Enabled turn checks reuse fast-check metrics to flag new extractions. Identifiers are hashed in local state. Structural warnings alone never request continuation.
 - Report uniquely matched moves and renames in `relocations` for Git and saved comparisons. Snapshots gain optional declaration fingerprints.
 - Attribute fragmentation and complexity displacement to a shrinking function and the new helpers it reaches in the same file. Text and JSON comparisons show a call path, local caller counts and before/after metrics. The two advisories can now appear once per affected function. Exit codes are unchanged.

@@ -11,11 +11,7 @@ import sys
 from tempfile import NamedTemporaryFile
 
 from . import __version__ as VERSION
-from .config import load_config
 from .doctor import git, local_setting
-from .git_diff import collect_diff_scope
-from .runner import check_with_context, _filter_supported_files
-from .turn_review import review_turn, valid_metrics
 
 
 def digest(value):
@@ -40,6 +36,11 @@ def _fingerprint(root, files, base, config):
 
 
 def _snapshot(root, base, previous):
+    from .config import load_config
+    from .git_diff import collect_diff_scope
+    from .runner import check_with_context, _filter_supported_files
+    from .turn_review import review_turn
+
     scope = collect_diff_scope(root, base)
     config = load_config(root)
     files = _filter_supported_files(root, scope.changed_files, config)
@@ -106,6 +107,8 @@ def host_info(host):
 
 
 def _valid_state(data):
+    from .turn_review import valid_metrics
+
     if not isinstance(data, dict) or not isinstance(data.get("counts"), dict):
         return False
     base = data.get("base")
@@ -130,15 +133,18 @@ def _pending(path):
 
 
 def _turn(root, path, phase, mode, host):
-    previous = _pending(path)
+    pending = path.with_suffix(".pending.json")
+    previous = _pending(pending)
     if phase == "start":
+        previous = previous or _pending(path)
+        pending.unlink(missing_ok=True)
         path.unlink(missing_ok=True)
         snapshot, _ = _snapshot(root, _head(root), dict(previous, pending=False))
-        _store(path, dict(snapshot, pending=True))
+        _store(pending, dict(snapshot, pending=True))
         return {}
     if not previous.get("pending"):
         return {}
-    path.unlink(missing_ok=True)
+    pending.unlink(missing_ok=True)
     snapshot, fresh = _snapshot(root, previous["base"], previous)
     if host != "dsh":  # DSH keys each turn separately, so its cache cannot be reused.
         _store(path, dict(snapshot, pending=False))
@@ -159,12 +165,12 @@ def handle(host, event):
         return {}
     path = state_directory(host) / (digest((VERSION, host, root, session)) + ".json")
     mode = local_setting(root, "codeguard.stop")
-    if phase == "cancel" or mode == "off":
+    if phase == "cancel" or mode not in {"warn", "block"}:
+        path.with_suffix(".pending.json").unlink(missing_ok=True)
         path.unlink(missing_ok=True)
+        if phase != "cancel" and mode != "off":
+            raise ValueError("codeguard.stop must be off, warn or block")
         return {}
-    if mode not in {"warn", "block"}:
-        path.unlink(missing_ok=True)
-        raise ValueError("codeguard.stop must be off, warn or block")
     return _turn(root, path, phase, mode, host)
 
 

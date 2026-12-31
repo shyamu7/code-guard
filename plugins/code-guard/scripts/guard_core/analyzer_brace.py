@@ -7,7 +7,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .brace_lexer import Token, tokenize_brace
-from .brace_parser import build_pair_map, parse_brace_functions
+from .brace_parser import build_pair_map, function_ranges
+from .brace_metrics import measure_parsed_functions
 from .config import GuardConfig
 from .models import FileAnalysis, ImportRecord, Violation
 
@@ -35,6 +36,7 @@ def analyze_brace_language(
     config: GuardConfig,
     *,
     allow_debug: bool = False,
+    observe=None,
 ) -> FileAnalysis:
     """Analyze a TypeScript, TSX, or Java source file with token-level precision."""
     is_tsx = Path(rel_path).suffix.lower() in (".tsx", ".jsx")
@@ -55,7 +57,10 @@ def analyze_brace_language(
     else:
         analysis.imports = _extract_ts_imports(code)
 
-    analysis.functions = parse_brace_functions(tokens, language)
+    ranges = function_ranges(code, pairs, language)
+    analysis.functions = measure_parsed_functions(code, pairs, ranges, language)
+    if observe:
+        observe(analysis, source, (code, ranges))
     ctx = _RuleContext(code=code, comments=comments, pairs=pairs, rel_path=rel_path, allow_debug=allow_debug)
     _collect_empty_catch(ctx, language, analysis.violations, "empty-catch" in config.rules)
     if language == "typescript":

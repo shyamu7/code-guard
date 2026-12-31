@@ -6,11 +6,6 @@ from pathlib import Path
 import subprocess
 import sys
 
-from .analyzer_tree import FUNCTIONS, MissingGrammar, parser_for
-from .config import _resolve_config_file, load_config
-from .runner import detect_repo_languages
-from .precommit import hook_status, manage
-
 
 def git(root, *args):
     return subprocess.check_output(["git", *args], cwd=root, text=True, stderr=subprocess.PIPE).rstrip("\n")
@@ -30,6 +25,8 @@ def hook_path(root):
 
 
 def manage_hook(root, action):
+    from .precommit import manage
+
     if Path(git(root, "rev-parse", "--show-toplevel")).resolve() != root:
         raise ValueError("请指定仓库根目录")
     if git(root, "rev-parse", "--git-dir") != ".git" or not (root / ".git").is_dir():
@@ -42,6 +39,8 @@ def manage_hook(root, action):
 
 
 def _validate_config(root):
+    from .config import _resolve_config_file, load_config
+
     try:
         config = load_config(root)
         path = _resolve_config_file(root, None)
@@ -51,6 +50,10 @@ def _validate_config(root):
 
 
 def diagnose(root, fmt, host_info=None):
+    from .analyzer_tree import FUNCTIONS, MissingGrammar, parser_for
+    from .runner import detect_repo_languages
+    from .precommit import hook_status
+
     languages = detect_repo_languages(root)
     missing = []
     for language in sorted(FUNCTIONS):

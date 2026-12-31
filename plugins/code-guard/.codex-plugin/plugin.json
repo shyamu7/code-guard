@@ -1,6 +1,6 @@
 {
   "name": "code-guard",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "description": "Diff-aware quality checks and refactoring comparisons for Rust, Swift, JavaScript, Python, TypeScript and Java.",
   "author": {"name": "Code Guard contributors"},
   "homepage": "https://github.com/shyamu7/code-guard#readme",

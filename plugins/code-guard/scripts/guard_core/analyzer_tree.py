@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from dataclasses import dataclass
 from functools import lru_cache
 from importlib import import_module
 
@@ -168,18 +169,28 @@ def _record_parse_issue(result, root):
         result.partial_parse = True
 
 
-def analyze_tree(path, source, language, allow_debug, *, test_file=False, overrides=()):
+@dataclass(frozen=True)
+class TreePolicy:
+    allow_debug: bool
+    test_file: bool
+    overrides: dict
+
+
+def analyze_tree(path, source, language, policy, *, observe=None):
     root = parser_for(language).parse(source.encode("utf-8")).root_node
     lines = _code_lines(root)
     result = FileAnalysis(path, language, len(source.splitlines()), len(lines))
     functions = FUNCTIONS[language]
     counts = Counter()
+    declarations = []
     if root.has_error:
         _record_parse_issue(result, root)
     for node, _ in _walk(root):
-        inspect_node(result, node, allow_debug, test_file, overrides)
+        inspect_node(result, node, policy.allow_debug, policy.test_file, policy.overrides)
         if node.type not in functions:
             continue
+        if observe:
+            declarations.append(node)
         start, end = node.start_point.row + 1, node.end_point.row + 1
         cc, cognitive, depth, ops = _complexity(node, functions)
         result.functions.append(FunctionMetric(
@@ -187,4 +198,6 @@ def analyze_tree(path, source, language, allow_debug, *, test_file=False, overri
             sum(i in lines for i in range(start - 1, end)), cc, cognitive,
             depth, _parameters(node), ops
         ))
+    if observe:
+        observe(result, source, declarations)
     return result

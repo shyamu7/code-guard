@@ -17,7 +17,7 @@ def exercise(repo):
     discover_plugins()
     plugin, = [p for p in get_plugin_manager().list_plugins() if p["name"] == "code-guard"]
     assert plugin["source"] == "user" and plugin["enabled"] and not plugin["error"], plugin
-    assert plugin["hooks"] == 2 and plugin["version"] == "0.9.0", plugin
+    assert plugin["hooks"] == 2 and plugin["version"] == "0.9.1", plugin
     set_session_cwd(str(repo))
 
     def event(hook, turn, **extra):

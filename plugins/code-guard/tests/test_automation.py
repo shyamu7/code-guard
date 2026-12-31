@@ -273,3 +273,43 @@ def test_hook_json_preserves_chinese_on_legacy_windows_stdout(repo):
         env={**os.environ, "PYTHONIOENCODING": "cp1252"},
     )
     assert "未完成本轮检查" in json.loads(output.decode("ascii"))["systemMessage"]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX native launcher")
+def test_hook_uses_event_directory_and_clears_disabled_turn(repo, monkeypatch):
+    store = repo / "state"
+    monkeypatch.setenv("PLUGIN_DATA", str(store))
+    monkeypatch.setenv("CODE_GUARD_PYTHON", sys.executable)
+    launcher = PLUGIN / "hooks/run.sh"
+    outside = repo / "other repository"
+    outside.mkdir()
+    git(outside, "init", "-q")
+
+    def event(name):
+        payload = dict(hook_event_name=name, session_id="session", cwd=str(repo), prompt="private")
+        return subprocess.check_output(["/bin/bash", launcher], cwd=outside, input=json.dumps(payload).encode())
+
+    git(repo, "config", "codeguard.stop", "warn")
+    assert not event("UserPromptSubmit")
+    assert list(store.rglob("*.pending.json"))
+    git(repo, "config", "codeguard.stop", "off")
+    assert not event("Stop")
+    assert not list(store.rglob("*.pending.json"))
+    git(repo, "config", "codeguard.stop", "warn")
+    (repo / "change.py").write_text(BAD)
+    assert not event("Stop")
+    broken = subprocess.check_output(["/bin/bash", launcher], cwd=outside, input=b"{")
+    assert "systemMessage" in json.loads(broken)
+
+
+@pytest.mark.skipif(os.name == "nt" or not Path("/usr/bin/jq").exists(), reason="Optional system jq")
+def test_off_skips_python_even_with_completed_cache(repo, monkeypatch):
+    store = repo / "state"
+    (store / "turns").mkdir(parents=True)
+    (store / "turns/cached.json").write_text("{}")
+    monkeypatch.setenv("PLUGIN_DATA", str(store))
+    monkeypatch.setenv("CODE_GUARD_PYTHON", "/usr/bin/false")
+    for name in ("UserPromptSubmit", "Stop"):
+        payload = dict(hook_event_name=name, session_id="test", cwd=str(repo))
+        assert not subprocess.check_output(["/bin/bash", PLUGIN / "hooks/run.sh"], cwd=repo,
+                                           input=json.dumps(payload).encode())

@@ -20,6 +20,7 @@ def analyze_python(
     config: GuardConfig,
     *,
     allow_debug: bool = False,
+    observe=None,
 ) -> FileAnalysis:
     """Analyze a Python file for metrics, imports, and Python-specific rules."""
     lines = source.splitlines()
@@ -38,6 +39,8 @@ def analyze_python(
 
     analysis.imports = _extract_imports(tree)
     _collect_functions(tree, lines, [], analysis.functions)
+    if observe:
+        observe(analysis, source, tree)
     _collect_python_violations(
         tree=tree,
         comments={} if "empty-catch" in config.rules else _extract_python_comments(source),

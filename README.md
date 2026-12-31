@@ -52,7 +52,7 @@ codex plugin add code-guard@local-code-guard
 
 Open a new Codex session in your project and run `$code-guard:doctor`. Python, TypeScript and Java use the standard library. For Rust, Swift and JavaScript, the skill can install the pinned parsers in a dedicated environment with your approval. The CLI command `code-guard doctor` only diagnoses issues. [Manual setup for a local checkout](INSTALL.md#manual-codex-installation)
 
-With the **0.9.0 development build**, run `code-guard compare --base HEAD --target src` to review a working directory without a saved snapshot. Use a branch or ancestor such as `main` or `HEAD~3` to include committed changes. The release wheel below is still 0.8.1.
+With the **0.9.1 development build**, run `code-guard compare --base HEAD --target src` to review a working directory without a saved snapshot. Use a branch or ancestor such as `main` or `HEAD~3` to include committed changes. The release wheel below is still 0.8.1.
 
 When turn checks are enabled, the development build reviews new extractions against the start of the turn. Structural findings are advisory even in block mode. A Git comparison shows cumulative changes and can include work from earlier turns.
 
@@ -76,6 +76,8 @@ code-guard check
 New code is checked against thresholds. For existing functions already over a limit, look for metrics that got worse. Use `audit` to review the entire target.
 
 Automatic turn checks default to **off**. In Codex, review and trust the plugin hooks first. Run `git config --local codeguard.stop warn` in your project for reminders. Use `block` for the behavior above or `off` to disable checks. This setting applies across agents and linked worktrees.
+
+On systems with `/usr/bin/jq`, the Codex launcher can skip Python for disabled checks when no turn is pending. Other systems use the Python fallback. [Run the local performance benchmark](evals/README.md#performance-regression-check).
 
 For a separate Git pre-commit check, run `code-guard install-hook` in the primary worktree. It checks staged changes and affects worktrees sharing that hook directory. The launcher requires POSIX and Bash.
 
@@ -212,7 +214,7 @@ The CLI analyzes files locally. Snapshots include relative paths, symbol names a
 
 **What if I renamed a function?**
 
-In the 0.9.0 development build, check `relocations` for likely moves and renames. Each entry shows both locations. Repeated implementations and changes to the body can still appear as removals and additions. Keep the same checkout, scope, configuration, engine and parser versions. Review `complete`, `ambiguous` and audit `parse_errors`. See [comparison details](plugins/code-guard/references/refactor.md).
+In the 0.9.1 development build, check `relocations` for likely moves and renames. Each entry shows both locations. Repeated implementations and changes to the body can still appear as removals and additions. Keep the same checkout, scope, configuration, engine and parser versions. Review `complete`, `ambiguous` and audit `parse_errors`. See [comparison details](plugins/code-guard/references/refactor.md).
 
 **Can a passing check miss a bug?**
 

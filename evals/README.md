@@ -23,3 +23,16 @@ Use a disposable Git repository with an initial commit and a new session for eac
 Record the engine version, host version, OS, installation path type, mode, case, observed events, actual finding IDs, exit status and any unexpected edits. Use **pass**, **fail**, **unsupported** or **unverified**. Distinguish simulated payloads from events observed in a live host. A missing event is insufficient evidence of a successful check.
 
 Use synthetic inputs. Do not attach session IDs, raw prompts, absolute paths, private source, tokens or snapshot files. Retire the disposable profile after testing.
+
+## Performance regression check
+
+Run from the checkout with Python 3.12, the pinned parsers, Bash and Git. The optional reference path must be a trusted checkout because the benchmark executes its code.
+
+```sh
+python -B evals/benchmark.py
+python -B evals/benchmark.py --against ../reference --off-budget-ms 50
+```
+
+The script creates a disposable Git repository with 38 generated Rust files. It times five rounds per build, alternating order. Hook times include the two launcher processes per turn and exclude fixture edits. The disabled case uses a fresh state directory. The warning case requires a new seven-parameter finding. The Git comparison must parse all files, report 1,050 functions after the edit and identify exactly one new function. Paired runs require identical JSON. Errors stop the run.
+
+The optional 50 ms budget applies to median disabled launcher time on a quiet machine with system jq. Compare ranges on the same host. This measures local processes, not host delivery or model latency. Unchanged file reuse is scoped to one comparison. Candidate split analysis can still parse a changed file again to resolve calls.

@@ -54,7 +54,7 @@ codex plugin add code-guard@local-code-guard
 
 在项目里新开 Codex 会话，运行 `$code-guard:doctor`。Python、TypeScript 和 Java 只用标准库。Rust、Swift 和 JavaScript 需要额外的解析器，确认后由该技能在专用环境中安装。命令行 `code-guard doctor` 只做诊断。[从本地源码手动安装](INSTALL.md#manual-codex-installation)
 
-使用 **0.9.0 开发版**时，可以直接运行 `code-guard compare --base HEAD --target src`，无需事先保存快照。把基线换成 `main` 或 `HEAD~3`，还能覆盖已提交的改动。下方发布包仍为 0.8.1。
+使用 **0.9.1 开发版**时，可以直接运行 `code-guard compare --base HEAD --target src`，无需事先保存快照。把基线换成 `main` 或 `HEAD~3`，还能覆盖已提交的改动。下方发布包仍为 0.8.1。
 
 开启回合检查后，开发版会对比本轮开始时的函数结构。即使在 block 模式下，拆分和复杂度转移也只提醒。手动 Git 对比显示累计变化，可能包含之前回合的修改。
 
@@ -80,6 +80,8 @@ code-guard check
 新代码按当前阈值检查。已有函数超过阈值时，增量检查重点看这次有没有让问题继续恶化。要看整个目录的存量热点，用 `audit`。
 
 回合检查**默认关闭**。使用 Codex 时，先审阅并信任插件钩子。在项目中执行 `git config --local codeguard.stop warn` 开启提醒。改为 `block` 时按上表处理，改为 `off` 即可关闭。各平台和关联工作树共享该设置。
+
+系统有 `/usr/bin/jq`、检查已关闭且没有待结束的回合时，Codex 钩子可以跳过 Python 启动。其他情况保留 Python 路径。[本地性能回归测试](evals/README.md#performance-regression-check)。
 
 如需在 Git 提交前检查暂存内容，可在主工作树单独执行 `code-guard install-hook`。共用该钩子目录的工作树都会受影响。启动器需要 POSIX 和 Bash。
 
@@ -216,7 +218,7 @@ CLI 在本地分析。快照包含相对路径、符号和指标，可能泄露�
 
 **重构之后函数改名了怎么办？**
 
-0.9.0 开发版会在 `relocations` 中列出可能的函数迁移和改名，标明前后的文件、行号和限定名。遇到重复实现或函数体同时改动时，仍可能显示为删除和新增。请保持仓库目录、范围、配置和引擎版本一致，检查 `complete`、`ambiguous` 和审计中的 `parse_errors`，再解读指标。
+0.9.1 开发版会在 `relocations` 中列出可能的函数迁移和改名，标明前后的文件、行号和限定名。遇到重复实现或函数体同时改动时，仍可能显示为删除和新增。请保持仓库目录、范围、配置和引擎版本一致，检查 `complete`、`ambiguous` 和审计中的 `parse_errors`，再解读指标。
 
 **为什么检查通过了，代码还是有 Bug？**
 

@@ -74,9 +74,10 @@ def _forwarded(row, lines):
     if not match:
         return ()
     args = tuple(arg.strip() for arg in match[1].split(","))
-    if len(args) != row["params"] or not all(arg.isidentifier() for arg in args):
+    if len(args) != row["params"] or len(set(args)) != len(args):
         return ()
-    return args if all(arg in re.findall(r"\w+", header) for arg in args) else ()
+    names = set(re.findall(r"\w+", header))
+    return args if all(arg.isidentifier() and arg in names for arg in args) else ()
 
 
 def _helper_warnings(root, added):

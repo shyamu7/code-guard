@@ -1,8 +1,6 @@
 """Attribute growth to a shrinking function and the added helpers it reaches."""
 from collections import Counter, defaultdict, deque
 
-from .direct_calls import direct_calls
-
 
 def _paths(root, edges, added):
     # Breadth first gives a stable shortest example even with cycles and diamonds.
@@ -54,6 +52,7 @@ def split_warnings(root, current, added, changed, incomplete):
     additions = _by_file(added)
     files = _by_file(current["functions"])
     for path in sorted((reductions.keys() & additions.keys()) - incomplete):
+        from .direct_calls import direct_calls
         graph = direct_calls(root / path, files[path])
         callers = Counter(h for targets in graph.values() for h in targets)
         metrics = {row["qualname"]: row for row in files[path]}

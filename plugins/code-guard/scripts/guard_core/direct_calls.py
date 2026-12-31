@@ -26,7 +26,9 @@ def _python_calls(body):
 def _python(source):
     for node in ast.walk(ast.parse(source)):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            yield node.name, node.lineno, _python_calls(node.body)
+            parameters = {arg.arg for arg in ast.iter_child_nodes(node.args) if isinstance(arg, ast.arg)}
+            calls = (name for name in _python_calls(node.body) if name not in parameters)
+            yield node.name, node.lineno, calls
 
 
 def _tree(source, language):

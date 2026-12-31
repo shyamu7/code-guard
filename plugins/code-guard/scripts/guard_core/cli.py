@@ -9,13 +9,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import __version__, refactor, turn
+from . import __version__, turn
 from .analyzer_tree import MissingGrammar
-from .config import load_config
-from .policy import explain
 from .doctor import diagnose, manage_hook
-from .reporter import format_audit_report, format_check_report
-from .runner import detect_repo_languages, run_audit, run_check
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -80,6 +76,11 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _cmd_check(args: argparse.Namespace) -> int:
+    from .config import load_config
+    from .policy import explain
+    from .reporter import format_check_report
+    from .runner import run_check
+
     repo_root = Path(args.repo).resolve()
     config_path = Path(args.config).resolve() if args.config else None
     if args.explain:
@@ -101,6 +102,9 @@ def _cmd_check(args: argparse.Namespace) -> int:
 
 
 def _cmd_audit(args: argparse.Namespace) -> int:
+    from .reporter import format_audit_report
+    from .runner import run_audit
+
     repo_root = Path(args.repo).resolve()
     config_path = Path(args.config).resolve() if args.config else None
     analyses, cycles, config = run_audit(repo_root, args.target, config_path=config_path)
@@ -118,6 +122,8 @@ def _cmd_audit(args: argparse.Namespace) -> int:
 
 
 def _cmd_init(args: argparse.Namespace) -> int:
+    from .runner import detect_repo_languages
+
     repo_root = Path(args.repo).resolve()
     target = repo_root / ".code-guard.yml"
     template = Path(__file__).resolve().parent / "templates" / "code-guard.yml"
@@ -145,6 +151,7 @@ def _run(argv: list[str] | None = None) -> int:
             print(json.dumps(turn.handle(args.host, json.load(sys.stdin.buffer))))
         return 0
     if args.command in {"baseline", "compare"}:
+        from . import refactor
         return refactor.run(args)
     if args.command == "doctor":
         return diagnose(Path(args.repo).resolve(), args.format, turn.host_info(args.host))

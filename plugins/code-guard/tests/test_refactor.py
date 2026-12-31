@@ -395,3 +395,54 @@ def test_uncertain_moves_keep_inventory(tmp_path, case):
     report = cli(tmp_path, "compare", snapshot)
     assert not report["relocations"] and report["added"]
     assert bool(report["removed"]) == (case != "copy")
+
+
+@pytest.mark.parametrize("parameter,expected", [("parse", False), ("callback", True)])
+def test_callback_shadowing(tmp_path, parameter, expected):
+    path = tmp_path / "callback.py"
+    header = f"def run(x, {parameter}): return 1 if x else "
+    path.write_text(header + "2 if x is None else 3\n")
+    snapshot = tmp_path / "before.json"
+    cli(tmp_path, "baseline", "--output", snapshot)
+    path.write_text(header + "parse(x)\ndef parse(x): return 2 if x is None else 3\n")
+    rules = {w["rule"] for w in cli(tmp_path, "compare", snapshot)["warnings"]}
+    assert ("complexity-displacement" in rules) == expected
+
+
+@pytest.mark.parametrize("args,expected", [("a,a,a", False), ("a,b,c", True)])
+def test_forwarding_requires_distinct_arguments(tmp_path, args, expected):
+    path = tmp_path / "forward.py"
+    path.write_text("x = 1\n")
+    snapshot = tmp_path / "before.json"
+    cli(tmp_path, "baseline", "--output", snapshot)
+    path.write_text(f"def first(a,b,c): return dispatch({args})\ndef second(a,b,c): return report({args})\n")
+    rules = {w["rule"] for w in cli(tmp_path, "compare", snapshot)["warnings"]}
+    assert rules == ({"parameter-forwarding", "trivial-wrapper"} if expected else set())
+
+
+def test_comparison_parses_each_distinct_file_version_once(history, monkeypatch):
+    import ast
+    from collections import Counter
+
+    monkeypatch.syspath_prepend(str(CLI.parent))
+    from guard_core.git_compare import git_snapshots
+
+    path = history / "my src/old.py"
+    extra = history / "untouched.py"
+    extra.write_text("def untouched(x): return x + 7\n")
+    git(history, "add", "untouched.py")
+    git(history, "commit", "-qm", "second module")
+    path.write_text("def work(x): return x + 2\n")
+    calls = Counter()
+    parse = ast.parse
+
+    def record(source, *args, **kwargs):
+        calls[source] += 1
+        return parse(source, *args, **kwargs)
+
+    monkeypatch.setattr(ast, "parse", record)
+    _, before, after = git_snapshots(history, "HEAD", ".", None)
+    assert calls[extra.read_text()] == 1
+    assert calls[path.read_text()] == 1
+    assert calls[git(history, "show", "HEAD:my src/old.py").decode() + "\n"] == 1
+    assert all(row["fingerprint"] for row in before["functions"] + after["functions"])

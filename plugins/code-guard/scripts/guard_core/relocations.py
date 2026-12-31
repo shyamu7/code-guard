@@ -5,13 +5,11 @@ from copy import copy
 import hashlib
 import json
 
-from .analyzer_tree import FUNCTIONS, _name, _walk, parser_for
-from .brace_lexer import tokenize_brace
-from .brace_parser import build_pair_map, function_ranges
+from .analyzer_tree import FUNCTIONS
 
 
-def _python(source):
-    for node in ast.walk(ast.parse(source)):
+def _python(tree):
+    for node in ast.walk(tree):
         if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
         match node.body:
@@ -22,11 +20,10 @@ def _python(source):
         yield node.name, node.lineno, ast.dump(anonymous)
 
 
-def _tree(source, language):
+def _tree(source, nodes, functions):
     data = source.encode()
-    root = parser_for(language).parse(data).root_node
-    for node, _ in _walk(root):
-        if node.type not in FUNCTIONS[language]:
+    for node, fn in zip(nodes, functions, strict=True):
+        if fn.name == "<closure>":
             continue
         body = node.child_by_field_name("body")
         if body is None or body.text.strip() == b"{}":
@@ -37,13 +34,11 @@ def _tree(source, language):
         else:
             parts = [data[node.start_byte:name.start_byte].decode(),
                      data[name.end_byte:node.end_byte].decode()]
-        yield _name(node), node.start_point.row + 1, parts
+        yield fn.name, fn.start_line, parts
 
 
-def _brace(source, language, tsx):
-    tokens = tokenize_brace(source, language, is_tsx=tsx)
-    code = [t for t in tokens if t.kind != "COMMENT"]
-    for fn in function_ranges(code, build_pair_map(code), language):
+def _brace(source, code, ranges):
+    for fn in ranges:
         header = code[fn.header_idx:fn.param_open_idx]
         names = [t for t in header if t.kind == "IDENT" and t.text == fn.name]
         if len(names) != 1 or fn.body_close_idx <= fn.body_open_idx + 1:
@@ -52,19 +47,19 @@ def _brace(source, language, tsx):
         yield fn.name, first.line, [source[first.start:names[0].start], source[names[0].end:last.end]]
 
 
-def _declarations(analysis, source):
+def _declarations(analysis, source, parsed):
     if analysis.language == "python":
-        return _python(source)
+        return _python(parsed)
     if analysis.language in FUNCTIONS:
-        return _tree(source, analysis.language)
-    return _brace(source, analysis.language, analysis.path.lower().endswith(".tsx"))
+        return _tree(source, parsed, analysis.functions)
+    return _brace(source, *parsed)
 
 
-def fingerprints(analysis, source):
+def fingerprints(analysis, source, parsed):
     if analysis.parse_error or not analysis.functions:
         return {}
     result = {}
-    for name, line, parts in _declarations(analysis, source):
+    for name, line, parts in _declarations(analysis, source, parsed):
         if name == "<closure>":
             continue
         key = (analysis.path, name, line)

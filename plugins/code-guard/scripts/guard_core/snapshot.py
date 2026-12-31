@@ -46,8 +46,8 @@ def capture(root, target, config_path=None):
         raise ValueError("Target does not exist")
     identities = {}
 
-    def observe(analysis, source):
-        identities.update(fingerprints(analysis, source))
+    def observe(analysis, source, parsed):
+        identities.update(fingerprints(analysis, source, parsed))
 
     files, cycles, config = run_audit(root, relative, config_path, observe=observe)
     if not files:
